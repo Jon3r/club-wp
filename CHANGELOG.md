@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.5.8] - 2026-12-02
+
+### Fixed
+
+- Northern Beaches (and Sydney) trial bookings failed with a Cloudflare HTML page pasted into the form: "ClubWorx did not accept the booking: <!DOCTYPE html>...". Cloudflare blocks `POST /wp-json/clubworx/v1/bookings` before WordPress sees it. The form now posts to `/trial-booking`, and an HTML or proxy error is no longer shown to the visitor.
+- On location pages the trial form was a narrow stack of rounded black cards on the section photo, with a large gap under the heading. The shortcode no longer reserves space for a header it does not render, and a theme-integrated form fills its column as one panel.
+
 ## [3.5.7] - 2026-12-02
 
 ### Changed

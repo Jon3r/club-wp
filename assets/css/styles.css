@@ -1,10 +1,40 @@
 /* PJJA Trial Class Booking CSS - Reusing existing framework */
 /* Based on projects\pjjatv\GUI\management.css with booking-specific adaptations */
 
-/* Reset and Base Styles */
-* {
+/* The form is embedded in the theme. Keep the reset inside the form so it
+   does not wipe the page's margins, padding, or type. */
+.clubworx-booking-wrapper,
+.clubworx-booking-wrapper * {
+    box-sizing: border-box;
+}
+
+.clubworx-booking-wrapper {
+    width: 100%;
+    max-width: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+    color: var(--text-primary);
+    line-height: 1.5;
+}
+
+.clubworx-booking-wrapper h1,
+.clubworx-booking-wrapper h2,
+.clubworx-booking-wrapper h3,
+.clubworx-booking-wrapper p,
+.clubworx-booking-wrapper ul,
+.clubworx-booking-wrapper label {
     margin: 0;
-    padding: 0;
+}
+
+/* A centered Elementor or ACF column sizes itself to the form's content and
+   leaves the form as a narrow card on the location photo. Stretch it. */
+.elementor-widget:has(.clubworx-booking-wrapper),
+.elementor-widget-container:has(.clubworx-booking-wrapper),
+.elementor-shortcode:has(.clubworx-booking-wrapper),
+.acf-field:has(.clubworx-booking-wrapper),
+.acf-fields:has(.clubworx-booking-wrapper) {
+    width: 100%;
+    max-width: 100%;
+    align-self: stretch;
     box-sizing: border-box;
 }
 
@@ -40,14 +70,8 @@
     --transition-slow: 0.5s ease;
 }
 
-/* Body styling reused from projects\pjjatv\GUI\management.css:39-45 */
-body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
-    background: var(--bg-primary);
-    color: var(--text-primary);
-    line-height: 1.5;
-    min-height: 100vh;
-}
+/* Body styling reused from projects\pjjatv\GUI\management.css:39-45.
+   Applied to the form only. A body rule here was painting the whole location page. */
 
 /* Modal Styles */
 .modal {
@@ -237,17 +261,18 @@ input.error:focus, select.error:focus, textarea.error:focus {
     box-shadow: 0 0 0 3px rgba(207, 46, 46, 0.2) !important;
 }
 
-/* Main Layout - Adapted from projects\pjjatv\GUI\management.css:125-130 */
-.main-layout {
-    padding-top: calc(var(--header-height) + 2rem);
-    padding-bottom: 2rem;
-    min-height: 100vh;
+/* The shortcode has no site header of its own. The old offset and 100vh
+   minimum pushed the form down the location section and stretched it. */
+.clubworx-booking-wrapper .main-layout {
+    padding: 0;
+    min-height: 0;
 }
 
-.main-content {
-    max-width: var(--max-form-width);
-    margin: 0 auto;
-    padding: 0 1rem;
+.clubworx-booking-wrapper .main-content {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
 }
 
 /* Booking Card - Gracie Parramatta inspired clean design */

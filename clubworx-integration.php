@@ -3,7 +3,7 @@
  * Plugin Name: Clubworx Integration
  * Plugin URI: https://wordpress.org/plugins/clubworx-integration
  * Description: Trial class booking with ClubWorx API, optional GA4 or GTM analytics, and attribution tracking.
- * Version: 3.5.7
+ * Version: 3.5.8
  * Author: Andy Jones
  * Author URI: https://onlyjonesy.com.au
  * License: GPL v2 or later
@@ -20,7 +20,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('CLUBWORX_INTEGRATION_VERSION', '3.5.7');
+define('CLUBWORX_INTEGRATION_VERSION', '3.5.8');
 define('CLUBWORX_INTEGRATION_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('CLUBWORX_INTEGRATION_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('CLUBWORX_INTEGRATION_PLUGIN_FILE', __FILE__);
@@ -891,6 +891,10 @@ class Clubworx_Integration {
             ? $wrapper_selector
             : '.clubworx-booking-wrapper[data-account="' . esc_attr($slug) . '"]';
 
+        $rule = function ($suffix) use ($sel) {
+            return $this->scope_selector($sel, $suffix);
+        };
+
         $css = $sel . ' {' . "\n";
         foreach ($css_vars as $var => $value) {
             $css .= '    ' . $var . ': ' . esc_html($value) . ';' . "\n";
@@ -900,26 +904,26 @@ class Clubworx_Integration {
         }
         $css .= '}' . "\n";
 
-        $css .= $sel . ' .submit-btn {' . "\n";
+        $css .= $rule(' .submit-btn') . ' {' . "\n";
         $css .= '    background: var(--clubworx-primary-button-bg) !important;' . "\n";
         $css .= '    color: var(--clubworx-primary-button-text) !important;' . "\n";
         $css .= '    border-radius: var(--clubworx-border-radius) !important;' . "\n";
         $css .= '}' . "\n";
 
-        $css .= $sel . ' .submit-btn:hover {' . "\n";
+        $css .= $rule(' .submit-btn:hover') . ' {' . "\n";
         $css .= '    background: var(--clubworx-primary-button-hover) !important;' . "\n";
         $css .= '}' . "\n";
 
-        $css .= $sel . ' .btn-secondary {' . "\n";
+        $css .= $rule(' .btn-secondary') . ' {' . "\n";
         $css .= '    background: var(--clubworx-secondary-button-bg) !important;' . "\n";
         $css .= '    border-radius: var(--clubworx-border-radius) !important;' . "\n";
         $css .= '}' . "\n";
 
-        $css .= $sel . ' .btn-secondary:hover {' . "\n";
+        $css .= $rule(' .btn-secondary:hover') . ' {' . "\n";
         $css .= '    background: var(--clubworx-secondary-button-hover) !important;' . "\n";
         $css .= '}' . "\n";
 
-        $css .= $sel . ' .form-group input,' . "\n" . $sel . ' .form-group select,' . "\n" . $sel . ' .form-group textarea {' . "\n";
+        $css .= $rule(' .form-group input') . ",\n" . $rule(' .form-group select') . ",\n" . $rule(' .form-group textarea') . ' {' . "\n";
         $css .= '    border: 2px solid var(--clubworx-field-border-color) !important;' . "\n";
         $css .= '    background-color: var(--clubworx-field-bg-color) !important;' . "\n";
         $css .= '    color: var(--clubworx-field-text-color) !important;' . "\n";
@@ -928,7 +932,7 @@ class Clubworx_Integration {
 
         $field_text = $css_vars['--clubworx-field-text-color'];
         $select_arrow = $this->build_select_arrow_uri($field_text);
-        $css .= $sel . ' .form-group select,' . "\n" . $sel . ' .booking-form select {' . "\n";
+        $css .= $rule(' .form-group select') . ",\n" . $rule(' .booking-form select') . ' {' . "\n";
         $css .= '    border: 2px solid var(--clubworx-field-border-color) !important;' . "\n";
         $css .= '    background-color: var(--clubworx-field-bg-color) !important;' . "\n";
         $css .= '    color: var(--clubworx-field-text-color) !important;' . "\n";
@@ -946,45 +950,48 @@ class Clubworx_Integration {
         $css .= '    background-size: 1rem !important;' . "\n";
         $css .= '}' . "\n";
 
-        $css .= $sel . ' .form-group select option {' . "\n";
+        $css .= $rule(' .form-group select option') . ' {' . "\n";
         $css .= '    color: var(--clubworx-field-text-color) !important;' . "\n";
         $css .= '    background-color: var(--clubworx-field-bg-color) !important;' . "\n";
         $css .= '}' . "\n";
 
         $focus_color = $css_vars['--clubworx-field-focus-color'];
-        $css .= $sel . ' .form-group input:focus,' . "\n" . $sel . ' .form-group select:focus,' . "\n" . $sel . ' .form-group textarea:focus {' . "\n";
+        $css .= $rule(' .form-group input:focus') . ",\n" . $rule(' .form-group select:focus') . ",\n" . $rule(' .form-group textarea:focus') . ' {' . "\n";
         $css .= '    border: 2px solid var(--clubworx-field-focus-color) !important;' . "\n";
         $css .= '    box-shadow: 0 0 0 3px rgba(' . $this->hex_to_rgb($focus_color) . ', 0.1) !important;' . "\n";
         $css .= '}' . "\n";
 
-        $css .= $sel . ' .form-group input.error,' . "\n" . $sel . ' .form-group select.error,' . "\n" . $sel . ' .form-group textarea.error {' . "\n";
+        $css .= $rule(' .form-group input.error') . ",\n" . $rule(' .form-group select.error') . ",\n" . $rule(' .form-group textarea.error') . ' {' . "\n";
         $css .= '    border: 2px solid var(--clubworx-field-error-color) !important;' . "\n";
         $css .= '}' . "\n";
 
-        $css .= $sel . ' .form-section {' . "\n";
+        $css .= $rule(' .form-section') . ' {' . "\n";
         $css .= '    background-color: var(--clubworx-section-bg-color) !important;' . "\n";
         $css .= '}' . "\n";
 
-        $css .= $sel . ' .form-section h3 {' . "\n";
+        $css .= $rule(' .form-section h3') . ' {' . "\n";
         $css .= '    color: var(--clubworx-section-heading-color) !important;' . "\n";
         $css .= '    border-bottom-color: var(--clubworx-field-focus-color) !important;' . "\n";
         $css .= '}' . "\n";
 
-        $css .= $sel . ' .form-group label {' . "\n";
+        $css .= $rule(' .form-group label') . ' {' . "\n";
         $css .= '    color: var(--clubworx-label-text-color) !important;' . "\n";
         $css .= '}' . "\n";
 
         if ($theme_integration) {
-            $ti = $this->get_theme_integration_css();
-            $ti = str_replace('.clubworx-booking-wrapper', $sel, $ti);
-            $css .= $ti;
+            $css .= $this->get_theme_integration_css($sel);
         }
 
         if (!empty($f['custom_css'])) {
             $css .= "\n" . '/* Custom CSS (' . esc_html($slug) . ') */' . "\n";
             $scoped = wp_strip_all_tags($f['custom_css']);
-            $scoped = str_replace('.clubworx-booking-wrapper', $sel, $scoped);
-            $css .= $scoped . "\n";
+            foreach (preg_split('/\s*,\s*/', $sel) as $part) {
+                $part = trim($part);
+                if ($part === '') {
+                    continue;
+                }
+                $css .= str_replace('.clubworx-booking-wrapper', $part, $scoped) . "\n";
+            }
         }
 
         return $css;
@@ -1066,42 +1073,76 @@ class Clubworx_Integration {
     }
     
     /**
-     * Get theme integration CSS
+     * Append a descendant suffix to every selector in a comma-separated list.
+     * Concatenating ".a, .b" with " .form-section" would only scope the second
+     * selector and would paint the wrapper itself with the first.
+     *
+     * @param string $selectors
+     * @param string $suffix
+     * @return string
      */
-    private function get_theme_integration_css() {
+    private function scope_selector($selectors, $suffix) {
+        $scoped = array();
+        foreach (preg_split('/\s*,\s*/', $selectors) as $part) {
+            $part = trim($part);
+            if ($part === '') {
+                continue;
+            }
+            $scoped[] = $part . $suffix;
+        }
+        return implode(', ', $scoped);
+    }
+
+    /**
+     * Get theme integration CSS for one wrapper selector.
+     *
+     * @param string $sel Wrapper selector, possibly comma-separated.
+     * @return string
+     */
+    private function get_theme_integration_css($sel) {
         $css = "\n" . '/* Theme Integration */' . "\n";
-        
-        // Inherit theme font
-        $css .= '.clubworx-booking-wrapper {' . "\n";
+
+        $css .= $sel . ' {' . "\n";
         $css .= '    font-family: inherit;' . "\n";
         $css .= '}' . "\n";
-        
-        // Remove card border/background for seamless integration
-        $css .= '.clubworx-booking-wrapper .booking-card {' . "\n";
+
+        $css .= $this->scope_selector($sel, ' .booking-card') . ' {' . "\n";
         $css .= '    border: none;' . "\n";
         $css .= '    background: transparent;' . "\n";
         $css .= '    box-shadow: none;' . "\n";
         $css .= '    padding: 0;' . "\n";
+        $css .= '    margin: 0;' . "\n";
         $css .= '}' . "\n";
-        
-        // Use theme's container width
-        $css .= '.clubworx-booking-wrapper .main-content {' . "\n";
-        $css .= '    max-width: inherit;' . "\n";
+
+        $css .= $this->scope_selector($sel, ' .main-content') . ' {' . "\n";
+        $css .= '    width: 100%;' . "\n";
+        $css .= '    max-width: none;' . "\n";
+        $css .= '    margin: 0;' . "\n";
+        $css .= '    padding: 0;' . "\n";
         $css .= '}' . "\n";
-        
-        // Theme-integrated forms sit on the page background. Section padding
-        // plus the form gap was stacking into large empty bands between headings.
-        $css .= '.clubworx-booking-wrapper .booking-form {' . "\n";
+
+        // One panel in the location's section colour, full width of the
+        // shortcode's column. Separate rounded sections were sitting on the
+        // location photo as a narrow stack of cards.
+        $css .= $this->scope_selector($sel, ' .booking-form') . ' {' . "\n";
         $css .= '    gap: 0;' . "\n";
+        $css .= '    width: 100%;' . "\n";
+        $css .= '    background-color: var(--clubworx-section-bg-color);' . "\n";
+        $css .= '    border-radius: 0;' . "\n";
+        $css .= '    padding: 1rem 1.15rem 0.5rem;' . "\n";
         $css .= '}' . "\n";
-        $css .= '.clubworx-booking-wrapper .form-section {' . "\n";
-        $css .= '    margin-bottom: 1.35rem;' . "\n";
-        $css .= '    padding: 0.2rem 0 0.15rem;' . "\n";
+        $css .= $this->scope_selector($sel, ' .form-section') . ' {' . "\n";
+        $css .= '    background: transparent !important;' . "\n";
+        $css .= '    border: none !important;' . "\n";
+        $css .= '    border-radius: 0 !important;' . "\n";
+        $css .= '    box-shadow: none !important;' . "\n";
+        $css .= '    margin: 0 0 1.25rem;' . "\n";
+        $css .= '    padding: 0.15rem 0;' . "\n";
         $css .= '}' . "\n";
-        $css .= '.clubworx-booking-wrapper .form-section h3 {' . "\n";
+        $css .= $this->scope_selector($sel, ' .form-section h3') . ' {' . "\n";
         $css .= '    margin-bottom: 0.85rem;' . "\n";
         $css .= '}' . "\n";
-        
+
         return $css;
     }
 
