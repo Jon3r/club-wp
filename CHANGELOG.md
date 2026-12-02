@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.5.9] - 2026-12-02
+
+### Fixed
+
+- Northern Beaches free-trial booking failed with "The booking service did not respond." ClubWorx refused the class because it is for members only (`free_class` is false; the account has no free trial session this week). The form was offering All Levels anyway, and the plugin returned HTTP 502, which Cloudflare replaced with its bad-gateway page. The trial form now only lists classes ClubWorx marks as a free class, and a ClubWorx refusal is returned as HTTP 422 with ClubWorx's own message.
+
 ## [3.5.8] - 2026-12-02
 
 ### Fixed
