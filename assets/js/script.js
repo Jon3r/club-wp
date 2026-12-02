@@ -1553,10 +1553,9 @@ class TrialClassBookingManager {
         } else if (group === 'adults' && ageGroup) {
             availableDays = this.getAdultScheduleDays();
         } else if (group === 'women') {
-            const schedule = this.schedule[group];
-            if (schedule) {
-                availableDays = Object.keys(schedule);
-            }
+            availableDays = Array.from(this.collectScheduleDayKeys()).filter(dayKey => {
+                return this.getWomenClassesForDay(dayKey).length > 0;
+            });
         }
         
         console.log(`📅 Day selection initiated:`, group, ageGroup, 'Available days:', availableDays);
@@ -1606,6 +1605,9 @@ class TrialClassBookingManager {
             return `No classes available for Teens (${ag})${dayBit}.`;
         }
         if (group === 'adults') {
+            if (this.hasBookableList() && this.getAdultScheduleDays().length === 0) {
+                return 'No free trial class is available to book online at this location. Please contact the club.';
+            }
             if (!this.scheduleHasAnyClasses()) {
                 return 'No schedule data for this location. Check ClubWorx API settings for this page.';
             }
@@ -1636,7 +1638,7 @@ class TrialClassBookingManager {
         } else if (group === 'adults' && ageGroup) {
             availableClasses = this.getAdultClassesForDay(day);
         } else if (group === 'women') {
-            availableClasses = this.schedule[group][day] || [];
+            availableClasses = this.getWomenClassesForDay(day);
         }
         
         console.log('🥋 Class selection for', group, ageGroup, day, '- Available classes:', availableClasses);
@@ -1730,7 +1732,7 @@ class TrialClassBookingManager {
     // Gather kids classes for a day (name-based in case API buckets are mixed).
     getKidsClassesForDay(day) {
         const allClasses = this.getAllClassesForDay(day);
-        return allClasses.filter(className => this.isKidsClassName(className));
+        return this.filterToBookableClasses(allClasses.filter(className => this.isKidsClassName(className)));
     }
     
     isKidsClassName(className) {
@@ -1758,6 +1760,34 @@ class TrialClassBookingManager {
         return /(teens?\s*\(?\s*13\+|13\+|teens?\s*&|combatives)/i.test(className);
     }
     
+    /**
+     * ClubWorx marks a prospect-bookable session with free_class.
+     * The schedule sends those display names in `bookable`. Members-only
+     * classes stay on the timetable but are not offered as a free trial.
+     *
+     * @return {boolean}
+     */
+    hasBookableList() {
+        return !!(this.schedule && Array.isArray(this.schedule.bookable));
+    }
+
+    /**
+     * @param {string[]} classNames
+     * @return {string[]}
+     */
+    filterToBookableClasses(classNames) {
+        if (!this.hasBookableList()) {
+            return classNames;
+        }
+        const allowed = new Set(this.schedule.bookable);
+        return classNames.filter(className => allowed.has(className));
+    }
+
+    getWomenClassesForDay(day) {
+        const list = (this.schedule && this.schedule.women && this.schedule.women[day]) || [];
+        return this.filterToBookableClasses(list);
+    }
+
     /**
      * Days that have bookable adult classes (schedule buckets first, then name fallback).
      *
@@ -1847,6 +1877,12 @@ class TrialClassBookingManager {
      */
     getAdultClassesForDay(day) {
         const candidates = this.adultClassCandidatesForDay(day);
+        if (this.hasBookableList()) {
+            return this.filterToBookableClasses(candidates).filter(className =>
+                !this.isKidsClassName(className) && !this.isTeenClassName(className)
+            );
+        }
+
         const namedTrials = candidates.filter(className =>
             !this.isKidsClassName(className) &&
             !this.isTeenClassName(className) &&
@@ -1919,7 +1955,7 @@ class TrialClassBookingManager {
         
         if (ageGroup === 'under13') {
             // Under 13 teens: Warriors (8–12) only — not Mini/Tiny (5–7 / 3–4).
-            return allClasses.filter(className => {
+            return this.filterToBookableClasses(allClasses.filter(className => {
                 if (typeof className !== 'string') {
                     return false;
                 }
@@ -1929,12 +1965,12 @@ class TrialClassBookingManager {
                 const isWarriors812 = /warriors?\s*\(\s*8\s*[-–]\s*12\s*\)|\b8\s*[-–]\s*12\b/i.test(className);
                 const isTeens13 = /(teens?\s*\(?\s*13\+|13\+|combatives)/i.test(className);
                 return isWarriors812 && !isTeens13;
-            });
+            }));
         }
         
         if (ageGroup === 'over13') {
             // Over 13: teen-named classes (13+, 11–17, 12–17, combatives). Not adult classes.
-            return allClasses.filter(className => {
+            return this.filterToBookableClasses(allClasses.filter(className => {
                 if (typeof className !== 'string') {
                     return false;
                 }
@@ -1945,10 +1981,10 @@ class TrialClassBookingManager {
                     return false;
                 }
                 return /(teenagers?|teens?|13\+|combatives)/i.test(className);
-            });
+            }));
         }
         
-        return allClasses;
+        return this.filterToBookableClasses(allClasses);
     }
     
     // Utility methods for dropdown management

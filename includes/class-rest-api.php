@@ -107,6 +107,7 @@ class Clubworx_REST_API {
                 'foundations' => array(),
             ),
             'women' => array(),
+            'bookable' => array(),
         );
     }
 
@@ -175,6 +176,14 @@ class Clubworx_REST_API {
                 foreach ($classes as $c) {
                     $out[$flat_cat][$day][] = $prefix . $c;
                 }
+            }
+        }
+        if (isset($sch['bookable']) && is_array($sch['bookable'])) {
+            if (!isset($out['bookable']) || !is_array($out['bookable'])) {
+                $out['bookable'] = array();
+            }
+            foreach ($sch['bookable'] as $name) {
+                $out['bookable'][] = $prefix . $name;
             }
         }
     }
@@ -375,7 +384,7 @@ class Clubworx_REST_API {
         }
 
         $first = $slugs[0];
-        $cache_key = 'clubworx_schedule_' . $first;
+        $cache_key = 'clubworx_schedule_free_' . $first;
         $debug_info = array(
             'clubworx_configured' => $clubworx_configured,
             'accounts' => $slugs,
@@ -674,7 +683,7 @@ class Clubworx_REST_API {
             if (is_wp_error($response)) {
                 error_log('Clubworx Integration: Events API error: ' . $response->get_error_message());
                 if ($page === 1) {
-                    return $this->events_lookup_error(502, 'Could not reach ClubWorx to check the timetable. Please try again shortly.');
+                    return $this->events_lookup_error(422, 'Could not reach ClubWorx to check the timetable. Please try again shortly.');
                 }
                 break;
             }
@@ -685,7 +694,7 @@ class Clubworx_REST_API {
             if ($response_code !== 200) {
                 error_log('Clubworx Integration: Events API returned: ' . $response_code . ' - ' . json_encode($body));
                 if ($page === 1) {
-                    return $this->events_lookup_error(502, 'Could not reach ClubWorx to check the timetable. Please try again shortly.');
+                    return $this->events_lookup_error(422, 'Could not reach ClubWorx to check the timetable. Please try again shortly.');
                 }
                 break;
             }
@@ -705,6 +714,7 @@ class Clubworx_REST_API {
 
         // Find the matching event by class name, day and time (earliest upcoming first).
         $matchingEvent = null;
+        $members_only = false;
         $dayName = strtolower($day);
         $now_ts = time();
 
@@ -745,6 +755,12 @@ class Clubworx_REST_API {
             $eventNameMatches = strpos(strtolower($event['event_name']), strtolower($className)) !== false;
             $dayMatches = $eventDay === $dayName;
             $timeMatches = $eventTime === $targetTime;
+
+            if ($eventNameMatches && $dayMatches && $timeMatches && array_key_exists('free_class', $event) && empty($event['free_class'])) {
+                $members_only = true;
+                error_log('Clubworx Integration: Skipping members-only event ' . $event['event_name'] . ' at ' . $eventTime);
+                continue;
+            }
             
             // Debug logging for each event checked
             error_log('Clubworx Integration: Checking event - Name: ' . $event['event_name'] . ', Day: ' . $eventDay . ', Time: ' . $eventTime . ' | Target: ' . $className . ', ' . $dayName . ', ' . $targetTime);
@@ -759,6 +775,9 @@ class Clubworx_REST_API {
         
         if (!$matchingEvent) {
             error_log('Clubworx Integration: No matching event found for ' . $selectedClass . ' on ' . $day);
+            if ($members_only) {
+                return $this->events_lookup_error(422, 'This class is for members only, so a free trial cannot be booked into it. Please contact the club.');
+            }
             return $this->events_lookup_error(404, 'No available class matches this selection. Please try a different day or time.');
         }
         
@@ -948,12 +967,22 @@ class Clubworx_REST_API {
         if ($response_code < 200 || $response_code >= 300) {
             error_log('Clubworx Integration: ClubWorx rejected booking (HTTP ' . $response_code . '): ' . json_encode($body));
 
+            $upstream = '';
+            if (is_array($body) && !empty($body['error']) && is_string($body['error'])) {
+                $upstream = $body['error'];
+            }
+            $message = $upstream !== ''
+                ? $upstream
+                : 'ClubWorx did not accept this booking. Please try again or contact us.';
+
+            // 4xx/5xx from us must not be 502 or 504. Cloudflare replaces those
+            // statuses with its own HTML page, which is what the form was showing.
             return new WP_REST_Response(array(
                 'success' => false,
-                'error' => 'ClubWorx did not accept this booking. Please try again or contact us.',
+                'error' => $message,
                 'clubworx_status' => $response_code,
                 'clubworx_error' => $body,
-            ), 502);
+            ), 422);
         }
 
         if (!empty($loc['email']['enabled'])) {
@@ -1299,7 +1328,7 @@ class Clubworx_REST_API {
         $locations_diag = array();
         foreach (Clubworx_Locations::all() as $slug => $loc) {
             $configured = !empty($loc['api_url']) && !empty($loc['api_key']);
-            $cache_key = 'clubworx_schedule_' . sanitize_key($slug);
+            $cache_key = 'clubworx_schedule_free_' . sanitize_key($slug);
             $locations_diag[$slug] = array(
                 'label' => isset($loc['label']) ? $loc['label'] : $slug,
                 'api_url' => isset($loc['api_url']) ? $loc['api_url'] : '',
@@ -1567,6 +1596,7 @@ class Clubworx_REST_API {
         delete_transient('clubworx_schedule');
         foreach (array_keys(Clubworx_Locations::all()) as $slug) {
             delete_transient('clubworx_schedule_' . sanitize_key($slug));
+            delete_transient('clubworx_schedule_free_' . sanitize_key($slug));
         }
 
         $def = Clubworx_Locations::get_default_slug();
@@ -1614,7 +1644,7 @@ class Clubworx_REST_API {
             return $this->get_fallback_schedule_for_location($loc);
         }
 
-        $cache_key = 'clubworx_schedule_' . $slug;
+        $cache_key = 'clubworx_schedule_free_' . $slug;
         $cached_schedule = get_transient($cache_key);
 
         if ($cached_schedule !== false) {
@@ -1736,7 +1766,8 @@ class Clubworx_REST_API {
                 'general' => array(),
                 'foundations' => array()
             ),
-            'women' => array()
+            'women' => array(),
+            'bookable' => array(),
         );
         
         $total_classes_processed = 0;
@@ -1820,6 +1851,9 @@ class Clubworx_REST_API {
         // Add sorted classes to formatted schedule
         foreach ($classes_with_times as $classInfo) {
             $this->add_class_to_formatted_schedule($formatted, $classInfo);
+            if (!empty($classInfo['free_class'])) {
+                $formatted['bookable'][] = $classInfo['displayName'];
+            }
         }
         
         error_log('Clubworx Integration: Processed ' . $total_classes_processed . ' classes, skipped ' . $total_classes_skipped . ' classes');
@@ -1897,7 +1931,8 @@ class Clubworx_REST_API {
             'displayName' => $displayName,
             'day' => $day,
             'time' => $time,
-            'category' => $this->determine_class_category($className)
+            'category' => $this->determine_class_category($className),
+            'free_class' => !empty($event['free_class']),
         );
     }
     
