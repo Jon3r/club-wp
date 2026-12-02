@@ -232,7 +232,16 @@ class Clubworx_REST_API {
             'permission_callback' => '__return_true',
         ));
         
-        // Bookings endpoint (create booking in ClubWorx)
+        // Create the class booking in ClubWorx.
+        // The public path is /trial-booking. A POST to /bookings is stopped by
+        // Cloudflare on the live site (the browser receives an HTML error page
+        // and the form prints it). /bookings stays registered for anything that
+        // already calls it from a network where that path is allowed.
+        register_rest_route($this->namespace, '/trial-booking', array(
+            'methods' => 'POST',
+            'callback' => array($this, 'create_booking'),
+            'permission_callback' => '__return_true',
+        ));
         register_rest_route($this->namespace, '/bookings', array(
             'methods' => 'POST',
             'callback' => array($this, 'create_booking'),

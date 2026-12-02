@@ -422,7 +422,11 @@ class TrialClassBookingManager {
                         ? 'No available class matches this selection. Please try a different day or time.'
                         : `We couldn't check the class times just now${reason ? ` (${reason})` : ''}. Please try again shortly.`;
                 } else if (msg.includes('Failed to create trial booking')) {
-                    errorMessage = `ClubWorx did not accept the booking${reason ? `: ${reason}` : ''}. Please try again or contact us.`;
+                    if (!reason && /Failed to create trial booking: 50[234]/.test(msg)) {
+                        errorMessage = 'The booking service did not respond. Please try again in a moment, or contact us.';
+                    } else {
+                        errorMessage = `ClubWorx did not accept the booking${reason ? `: ${reason}` : ''}. Please try again or contact us.`;
+                    }
                 } else if (msg.includes('Failed to create prospect') || msg.includes('contact key')) {
                     errorMessage = `We couldn't save your contact details${reason ? ` (${reason})` : ''}. Please try again or contact us.`;
                 } else if (msg.includes('network') || msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
@@ -450,20 +454,32 @@ class TrialClassBookingManager {
     extractServerReason(message) {
         const idx = message.indexOf(' - ');
         if (idx === -1) return '';
-        const raw = message.slice(idx + 3).split('. Your booking')[0];
+        const raw = message.slice(idx + 3).split('. Your booking')[0].trim();
+        if (this.looksLikeProxyPage(raw)) return '';
         try {
             const json = JSON.parse(raw);
             let reason = json.error || json.message || '';
             if (typeof reason !== 'string') reason = JSON.stringify(reason);
+            if (this.looksLikeProxyPage(reason)) return '';
             if (json.clubworx_error) {
                 const ce = json.clubworx_error;
                 const detail = typeof ce === 'string' ? ce : (ce.error || ce.message || JSON.stringify(ce));
-                reason += ` [ClubWorx HTTP ${json.clubworx_status || '?'}: ${typeof detail === 'string' ? detail : JSON.stringify(detail)}]`;
+                const detailText = typeof detail === 'string' ? detail : JSON.stringify(detail);
+                if (!this.looksLikeProxyPage(detailText)) {
+                    reason += ` [ClubWorx HTTP ${json.clubworx_status || '?'}: ${detailText}]`;
+                }
             }
             return reason;
         } catch (e) {
-            return raw.slice(0, 200);
+            return '';
         }
+    }
+
+    // Cloudflare and other proxies answer with an HTML page or "error code: 502".
+    // That text is not a ClubWorx reason and must not be shown in the form.
+    looksLikeProxyPage(value) {
+        if (typeof value !== 'string' || value === '') return false;
+        return /<!doctype|<html|error code:\s*\d+/i.test(value);
     }
 
     // Collect form data
@@ -1008,7 +1024,7 @@ class TrialClassBookingManager {
     async createTrialBookingInClubWorx(bookingData) {
         console.log('🌐 Calling /api/bookings with:', bookingData);
         
-        const response = await fetch(`${this.baseUrl}bookings`, {
+        const response = await fetch(`${this.baseUrl}trial-booking`, {
             method: 'POST',
             headers: { 
                 'Content-Type': 'application/json',
