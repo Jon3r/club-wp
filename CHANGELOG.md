@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.5.7] - 2026-12-02
+
+### Changed
+
+- The contact form heading is "Contact Us". The space between the location field and the details is a single 1rem gap. The thank-you sentence is white so it stays readable on a dark page.
+
 ## [3.5.6] - 2026-12-02
 
 ### Fixed

@@ -673,9 +673,29 @@ input.error:focus, select.error:focus, textarea.error:focus {
     text-align: left;
 }
 
+/* One gap between the location block and the details, instead of section
+   padding, a flex gap, and a theme margin stacking into a tall empty band. */
+.clubworx-booking-wrapper.clubworx-contact-wrapper .booking-form {
+    gap: 0;
+}
+
+.clubworx-booking-wrapper.clubworx-contact-wrapper .form-section {
+    margin: 0 0 1rem;
+    padding: 0;
+}
+
+.clubworx-booking-wrapper.clubworx-contact-wrapper .form-section h3 {
+    margin: 0 0 0.75rem;
+}
+
 .clubworx-contact-thanks {
-    padding: 1.5rem;
-    text-align: center;
+    padding: 0.25rem 0 0.5rem;
+    text-align: left;
+}
+
+.clubworx-contact-thanks h3,
+.clubworx-contact-thanks p {
+    color: #ffffff;
 }
 
 .clubworx-contact-thanks h3 {
