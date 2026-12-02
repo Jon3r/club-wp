@@ -3,7 +3,7 @@
  * Plugin Name: Clubworx Integration
  * Plugin URI: https://wordpress.org/plugins/clubworx-integration
  * Description: Trial class booking with ClubWorx API, optional GA4 or GTM analytics, and attribution tracking.
- * Version: 3.5.6
+ * Version: 3.5.7
  * Author: Andy Jones
  * Author URI: https://onlyjonesy.com.au
  * License: GPL v2 or later
@@ -20,7 +20,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('CLUBWORX_INTEGRATION_VERSION', '3.5.6');
+define('CLUBWORX_INTEGRATION_VERSION', '3.5.7');
 define('CLUBWORX_INTEGRATION_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('CLUBWORX_INTEGRATION_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('CLUBWORX_INTEGRATION_PLUGIN_FILE', __FILE__);
@@ -1022,6 +1022,7 @@ class Clubworx_Integration {
             $css .= $this->build_single_location_form_css($slug, $loc);
         }
         $css .= $this->build_master_form_base_css();
+        $css .= $this->get_contact_form_spacing_css();
         $css .= '</style>' . "\n";
 
         echo $css;
@@ -1101,6 +1102,31 @@ class Clubworx_Integration {
         $css .= '    margin-bottom: 0.85rem;' . "\n";
         $css .= '}' . "\n";
         
+        return $css;
+    }
+
+    /**
+     * Contact form spacing and the thank-you message.
+     * Printed after per-location rules so it wins over the theme margin on sections.
+     *
+     * @return string
+     */
+    private function get_contact_form_spacing_css() {
+        $css = "\n" . '/* Contact form */' . "\n";
+        $css .= '.clubworx-booking-wrapper.clubworx-contact-wrapper .booking-form {' . "\n";
+        $css .= '    gap: 0;' . "\n";
+        $css .= '}' . "\n";
+        $css .= '.clubworx-booking-wrapper.clubworx-contact-wrapper .form-section {' . "\n";
+        $css .= '    margin: 0 0 1rem;' . "\n";
+        $css .= '    padding: 0;' . "\n";
+        $css .= '}' . "\n";
+        $css .= '.clubworx-booking-wrapper.clubworx-contact-wrapper .form-section h3 {' . "\n";
+        $css .= '    margin: 0 0 0.75rem;' . "\n";
+        $css .= '}' . "\n";
+        $css .= '.clubworx-contact-thanks h3,' . "\n";
+        $css .= '.clubworx-contact-thanks p {' . "\n";
+        $css .= '    color: #ffffff;' . "\n";
+        $css .= '}' . "\n";
         return $css;
     }
     

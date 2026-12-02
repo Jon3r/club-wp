@@ -34,7 +34,7 @@ $clubworx_initial_slug = $clubworx_single_location ? $clubworx_location_choices[
 
                     <?php if (!$clubworx_single_location && count($clubworx_location_choices) > 1) : ?>
                     <div class="form-section clubworx-location-section">
-                        <h3><?php _e('Select Location', 'clubworx-integration'); ?></h3>
+                        <h3><?php _e('Contact Us', 'clubworx-integration'); ?></h3>
                         <div class="form-group">
                             <label for="clubworxContactLocation"><?php _e('Which location are you contacting?', 'clubworx-integration'); ?> *</label>
                             <select id="clubworxContactLocation" name="clubworxLocation" required>
