@@ -12,6 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Northern Beaches free-trial form showed no adult classes. That location has no event named "Trial" (Sydney does). When a location has no trial-named class, the form now offers beginner adult classes (All Levels and Core Skills) and still hides advanced, private, sparring and combatives sessions. Locations that publish a trial class are unchanged.
 - Teens over 13 ignored classes that live only in the teens schedule (for example "Teens (13+)" and "Teens (12-17)"), so that age group could show no days. Those classes are included now. Adult combatives are not offered as a teen class.
 
+### Changed
+
+- Booking form spacing is tighter on theme-integrated pages, where section padding and the gap between sections were stacking into large empty bands.
+- Age group, day, and class fields ease open with GSAP and push the fields below them down, instead of popping in.
+- The confirmation popup no longer offers "Continue to What to Expect" or sends the visitor to another page. The button is Close.
+
 ## [3.5.5] - 2026-11-27
 
 ### Changed

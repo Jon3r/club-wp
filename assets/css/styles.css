@@ -288,7 +288,7 @@ input.error:focus, select.error:focus, textarea.error:focus {
 .booking-form {
     display: flex;
     flex-direction: column;
-    gap: 2rem;
+    gap: 1.15rem;
 }
 
 .form-row {
@@ -299,7 +299,7 @@ input.error:focus, select.error:focus, textarea.error:focus {
 
 .form-section {
     background: var(--bg-tertiary);
-    padding: 2rem;
+    padding: 1.25rem 1.35rem 1.15rem;
     border-radius: 1rem;
     border: 2px solid transparent;
     transition: var(--transition-fast);
@@ -309,9 +309,14 @@ input.error:focus, select.error:focus, textarea.error:focus {
     font-size: 1.25rem;
     font-weight: 700;
     color: var(--text-primary);
-    margin-bottom: 1.5rem;
-    padding-bottom: 0.75rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.55rem;
     border-bottom: 3px solid var(--accent-color);
+}
+
+/* Conditional fields grow open so the fields below them move down. */
+.form-group.clubworx-reveal {
+    overflow: hidden;
 }
 
 .form-group {
@@ -469,6 +474,7 @@ input.error:focus, select.error:focus, textarea.error:focus {
     color: var(--text-secondary);
     margin-bottom: 1.5rem;
     line-height: 1.5;
+    white-space: pre-line;
 }
 
 .modal-actions {

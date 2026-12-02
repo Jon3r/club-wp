@@ -1942,12 +1942,115 @@ class TrialClassBookingManager {
         dropdown.value = '';
     }
     
-    showContainer(container) {
-        container.style.display = 'block';
+    prefersReducedMotion() {
+        return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     }
-    
+
+    /**
+     * Open a conditional field, growing its height so the fields under it move down.
+     */
+    showContainer(container) {
+        if (!container) {
+            return;
+        }
+        const wasClosed = container.dataset.reveal === 'closed' || container.style.display === 'none';
+        container.dataset.reveal = 'open';
+        const reduced = this.prefersReducedMotion() || typeof gsap === 'undefined';
+        if (reduced) {
+            if (typeof gsap !== 'undefined') {
+                gsap.killTweensOf(container);
+            }
+            container.style.display = 'block';
+            container.style.height = '';
+            container.style.opacity = '';
+            container.style.overflow = '';
+            container.style.marginBottom = '';
+            return;
+        }
+
+        gsap.killTweensOf(container);
+        if (!wasClosed && container.offsetHeight > 0) {
+            container.style.height = 'auto';
+            container.style.opacity = '1';
+            container.style.overflow = '';
+            return;
+        }
+
+        const startHeight = container.style.display === 'none' ? 0 : container.offsetHeight;
+        container.style.display = 'block';
+        const startMargin = startHeight === 0 ? '0px' : window.getComputedStyle(container).marginBottom;
+        container.style.overflow = 'hidden';
+        container.style.height = 'auto';
+        container.style.marginBottom = '';
+        const endHeight = container.scrollHeight;
+        const endMargin = window.getComputedStyle(container).marginBottom;
+        container.style.height = startHeight + 'px';
+        container.style.marginBottom = startMargin;
+        container.style.opacity = startHeight === 0 ? '0' : (container.style.opacity || '1');
+
+        gsap.to(container, {
+            height: endHeight,
+            marginBottom: endMargin,
+            opacity: 1,
+            duration: 0.45,
+            ease: 'power2.out',
+            onComplete: () => {
+                if (container.dataset.reveal !== 'open') {
+                    return;
+                }
+                container.style.height = 'auto';
+                container.style.overflow = '';
+                container.style.marginBottom = '';
+                container.style.opacity = '';
+            }
+        });
+    }
+
+    /**
+     * Collapse a conditional field so the fields under it move up.
+     */
     hideContainer(container) {
-        container.style.display = 'none';
+        if (!container) {
+            return;
+        }
+        const alreadyClosed = container.dataset.reveal === 'closed' && container.style.display === 'none';
+        container.dataset.reveal = 'closed';
+        if (alreadyClosed) {
+            return;
+        }
+
+        const reduced = this.prefersReducedMotion() || typeof gsap === 'undefined';
+        if (reduced || container.style.display === 'none') {
+            if (typeof gsap !== 'undefined') {
+                gsap.killTweensOf(container);
+            }
+            container.style.display = 'none';
+            container.style.height = '';
+            container.style.opacity = '';
+            container.style.overflow = '';
+            container.style.marginBottom = '';
+            return;
+        }
+
+        gsap.killTweensOf(container);
+        container.style.overflow = 'hidden';
+        gsap.to(container, {
+            height: 0,
+            marginBottom: 0,
+            opacity: 0,
+            duration: 0.32,
+            ease: 'power2.inOut',
+            onComplete: () => {
+                if (container.dataset.reveal !== 'closed') {
+                    return;
+                }
+                container.style.display = 'none';
+                container.style.height = '';
+                container.style.opacity = '';
+                container.style.overflow = '';
+                container.style.marginBottom = '';
+            }
+        });
     }
     
     capitalizeFirst(str) {
@@ -2012,11 +2115,11 @@ class TrialClassBookingManager {
         
         if (isDuplicate) {
             this.elements.modalTitle.textContent = 'Already Booked!';
-            this.elements.modalMessage.textContent = 'Good news! You already have a trial class booking for this session.\n\nWe\'ll contact you within 24 hours with additional details.\n\nClick OK to learn what to expect at your first class!';
+            this.elements.modalMessage.textContent = 'Good news! You already have a trial class booking for this session.\n\nWe\'ll contact you within 24 hours with additional details.';
         } else {
             this.elements.modalTitle.textContent = 'Trial Class Booked!';
             
-            let message = 'Thank you! Your trial class has been booked successfully.\n\nClick OK to learn what to expect at your first class!';
+            let message = 'Thank you! Your trial class has been booked successfully.';
             
             // Add specific class details if available
             if (this.formData.clubworx && this.formData.clubworx.eventDetails) {
@@ -2040,22 +2143,17 @@ class TrialClassBookingManager {
 
             message = `Your trial class has been booked!\n\n` +
                      `${detailLines.join('\n')}\n\n` +
-                     `We'll contact you within 24 hours with additional details and waiver information.\n\n` +
-                     `Click OK to learn what to expect at your first class!`;
+                     `We'll contact you within 24 hours with additional details and waiver information.`;
         }
             
             this.elements.modalMessage.textContent = message;
         }
+
+        if (this.elements.modalOk) {
+            this.elements.modalOk.textContent = 'Close';
+        }
         
         this.elements.modal.style.display = 'flex';
-        
-        // Store Phase 1 data for Phase 2 continuation
-        try {
-            localStorage.setItem('trialBooking_phase1', JSON.stringify(this.formData));
-            console.log('💾 Phase 1 data stored for continuation');
-        } catch (e) {
-            console.warn('Failed to store Phase 1 data:', e);
-        }
     }
     
     // Handle add to calendar
@@ -2174,9 +2272,6 @@ class TrialClassBookingManager {
                     📅 Download ICS File
                 </button>
             </div>
-            <p style="font-size: 0.875rem; color: var(--text-secondary);">
-                Or continue to learn what to expect at your first class.
-            </p>
         `;
         
         console.log('📅 Calendar options displayed');
@@ -2260,30 +2355,9 @@ class TrialClassBookingManager {
         }
     }
     
-    // Handle modal close with potential redirect
+    // Close the confirmation popup. It stays on this page.
     handleModalClose() {
-        // Check if this was a successful booking completion
-        const wasSuccessfulBooking = this.formData.clubworx && this.formData.clubworx.status === 'success';
-        const redirectUrl = (this.getCxSettings().postBookingRedirectUrl || '').trim();
-        
-        if (wasSuccessfulBooking && redirectUrl !== '') {
-            console.log('🔗 Redirecting after successful booking');
-
-            this.pushOrGtagEvent('click', {
-                event_category: 'navigation',
-                event_label: 'redirect_after_booking'
-            });
-
-            setTimeout(() => {
-                if (window.top !== window.self) {
-                    window.top.location.href = redirectUrl;
-                } else {
-                    window.location.href = redirectUrl;
-                }
-            }, 1500);
-        } else {
-            this.hideModal();
-        }
+        this.hideModal();
     }
     
     // Hide modal

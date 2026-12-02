@@ -285,9 +285,17 @@ class Clubworx_Integration {
         $this->enqueue_shared_form_assets();
 
         wp_enqueue_script(
+            'clubworx-gsap',
+            CLUBWORX_INTEGRATION_PLUGIN_URL . 'assets/js/vendor/gsap.min.js',
+            array(),
+            '3.12.7',
+            true
+        );
+
+        wp_enqueue_script(
             'clubworx-booking-script',
             CLUBWORX_INTEGRATION_PLUGIN_URL . 'assets/js/script.js',
-            array('clubworx-attribution-tracker'),
+            array('clubworx-attribution-tracker', 'clubworx-gsap'),
             CLUBWORX_INTEGRATION_VERSION,
             true
         );
@@ -1074,9 +1082,17 @@ class Clubworx_Integration {
         $css .= '    max-width: inherit;' . "\n";
         $css .= '}' . "\n";
         
-        // Match theme spacing
+        // Theme-integrated forms sit on the page background. Section padding
+        // plus the form gap was stacking into large empty bands between headings.
+        $css .= '.clubworx-booking-wrapper .booking-form {' . "\n";
+        $css .= '    gap: 0;' . "\n";
+        $css .= '}' . "\n";
         $css .= '.clubworx-booking-wrapper .form-section {' . "\n";
-        $css .= '    margin-bottom: 1.5em;' . "\n";
+        $css .= '    margin-bottom: 1.35rem;' . "\n";
+        $css .= '    padding: 0.2rem 0 0.15rem;' . "\n";
+        $css .= '}' . "\n";
+        $css .= '.clubworx-booking-wrapper .form-section h3 {' . "\n";
+        $css .= '    margin-bottom: 0.85rem;' . "\n";
         $css .= '}' . "\n";
         
         return $css;
