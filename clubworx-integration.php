@@ -3,7 +3,7 @@
  * Plugin Name: Clubworx Integration
  * Plugin URI: https://wordpress.org/plugins/clubworx-integration
  * Description: Trial class booking with ClubWorx API, optional GA4 or GTM analytics, and attribution tracking.
- * Version: 3.5.5
+ * Version: 3.5.6
  * Author: Andy Jones
  * Author URI: https://onlyjonesy.com.au
  * License: GPL v2 or later
@@ -20,7 +20,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('CLUBWORX_INTEGRATION_VERSION', '3.5.5');
+define('CLUBWORX_INTEGRATION_VERSION', '3.5.6');
 define('CLUBWORX_INTEGRATION_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('CLUBWORX_INTEGRATION_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('CLUBWORX_INTEGRATION_PLUGIN_FILE', __FILE__);
@@ -63,6 +63,9 @@ class Clubworx_Integration {
     private function __construct() {
         $this->init_hooks();
         $this->load_dependencies();
+        // The plugin boots on plugins_loaded, so a plugins_loaded callback
+        // registered here at an earlier priority never runs. Upgrade in place.
+        $this->maybe_upgrade_database();
     }
     
     /**
@@ -70,10 +73,8 @@ class Clubworx_Integration {
      */
     private function init_hooks() {
         // Activation and deactivation hooks
-        register_activation_hook(__FILE__, array($this, 'activate'));
         register_deactivation_hook(__FILE__, array($this, 'deactivate'));
 
-        add_action('plugins_loaded', array($this, 'maybe_upgrade_database'), 5);
         add_action('add_meta_boxes', array($this, 'register_location_meta_box'), 10);
         add_action('save_post', array($this, 'save_location_meta_box'), 10, 2);
         
@@ -165,21 +166,15 @@ class Clubworx_Integration {
     }
 
     /**
-     * Ensure wp_clubworx_bookings has an account column.
+     * Ensure wp_clubworx_bookings can store a location slug.
+     * Called on every load: the old plugins_loaded upgrade never ran, so the
+     * account column was missing and new Sydney rows failed to insert.
      */
     private function upgrade_bookings_table() {
-        global $wpdb;
-        $table_name = $wpdb->prefix . 'clubworx_bookings';
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table_name)) !== $table_name) {
+        if (!class_exists('Clubworx_REST_API')) {
             return;
         }
-        $col = $wpdb->get_results("SHOW COLUMNS FROM {$table_name} LIKE 'account'");
-        if (!empty($col)) {
-            return;
-        }
-        $wpdb->query("ALTER TABLE {$table_name} ADD COLUMN account varchar(191) NOT NULL DEFAULT 'primary' AFTER type");
-        $wpdb->query("ALTER TABLE {$table_name} ADD KEY account (account)");
-        $wpdb->query("UPDATE {$table_name} SET account = 'primary' WHERE account = '' OR account IS NULL");
+        Clubworx_REST_API::ensure_bookings_schema();
     }
 
     /**
@@ -285,9 +280,17 @@ class Clubworx_Integration {
         $this->enqueue_shared_form_assets();
 
         wp_enqueue_script(
+            'clubworx-gsap',
+            CLUBWORX_INTEGRATION_PLUGIN_URL . 'assets/js/vendor/gsap.min.js',
+            array(),
+            '3.12.7',
+            true
+        );
+
+        wp_enqueue_script(
             'clubworx-booking-script',
             CLUBWORX_INTEGRATION_PLUGIN_URL . 'assets/js/script.js',
-            array('clubworx-attribution-tracker'),
+            array('clubworx-attribution-tracker', 'clubworx-gsap'),
             CLUBWORX_INTEGRATION_VERSION,
             true
         );
@@ -714,6 +717,9 @@ class Clubworx_Integration {
      * Render admin page
      */
     public function render_admin_page() {
+        if (class_exists('Clubworx_REST_API')) {
+            Clubworx_REST_API::ensure_bookings_schema();
+        }
         include CLUBWORX_INTEGRATION_PLUGIN_DIR . 'admin/admin-page.php';
     }
     
@@ -754,9 +760,13 @@ class Clubworx_Integration {
         
         global $wpdb;
         $bookings_table = $wpdb->prefix . 'clubworx_bookings';
+
+        if (class_exists('Clubworx_REST_API')) {
+            Clubworx_REST_API::ensure_bookings_schema();
+        }
         
-        // Check if table exists
-        $bookings_exist = $wpdb->get_var("SHOW TABLES LIKE '$bookings_table'") === $bookings_table;
+        // Check if table exists. Underscores are wildcards in LIKE, so escape them.
+        $bookings_exist = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($bookings_table))) === $bookings_table;
         
         if (!$bookings_exist) {
             wp_die(__('No bookings table found.', 'clubworx-integration'));
@@ -766,13 +776,17 @@ class Clubworx_Integration {
         if ($location_filter === 'all') {
             $location_filter = '';
         }
-        if ($location_filter !== '') {
-            $bookings = $wpdb->get_results($wpdb->prepare(
-                "SELECT * FROM $bookings_table WHERE account = %s ORDER BY created_at DESC",
-                $location_filter
-            ), ARRAY_A);
+        list($loc_where, $loc_args) = class_exists('Clubworx_REST_API')
+            ? Clubworx_REST_API::location_filter_sql($location_filter)
+            : array('1=1', array());
+        $bookings_sql = "SELECT * FROM $bookings_table WHERE $loc_where ORDER BY created_at DESC";
+        if (!empty($loc_args)) {
+            $bookings = $wpdb->get_results($wpdb->prepare($bookings_sql, $loc_args[0], $loc_args[1]), ARRAY_A);
         } else {
-            $bookings = $wpdb->get_results("SELECT * FROM $bookings_table ORDER BY created_at DESC", ARRAY_A);
+            $bookings = $wpdb->get_results($bookings_sql, ARRAY_A);
+        }
+        if (!is_array($bookings)) {
+            $bookings = array();
         }
         
         // Clear all output buffers to prevent "headers already sent" errors
@@ -1074,9 +1088,17 @@ class Clubworx_Integration {
         $css .= '    max-width: inherit;' . "\n";
         $css .= '}' . "\n";
         
-        // Match theme spacing
+        // Theme-integrated forms sit on the page background. Section padding
+        // plus the form gap was stacking into large empty bands between headings.
+        $css .= '.clubworx-booking-wrapper .booking-form {' . "\n";
+        $css .= '    gap: 0;' . "\n";
+        $css .= '}' . "\n";
         $css .= '.clubworx-booking-wrapper .form-section {' . "\n";
-        $css .= '    margin-bottom: 1.5em;' . "\n";
+        $css .= '    margin-bottom: 1.35rem;' . "\n";
+        $css .= '    padding: 0.2rem 0 0.15rem;' . "\n";
+        $css .= '}' . "\n";
+        $css .= '.clubworx-booking-wrapper .form-section h3 {' . "\n";
+        $css .= '    margin-bottom: 0.85rem;' . "\n";
         $css .= '}' . "\n";
         
         return $css;
@@ -1118,6 +1140,17 @@ class Clubworx_Integration {
 function clubworx_integration_init() {
     return Clubworx_Integration::get_instance();
 }
+
+/**
+ * Activation must be registered while the plugin file is included.
+ * Registering it from the constructor is too late: that runs on plugins_loaded,
+ * after WordPress has already fired the activation hook.
+ */
+function clubworx_integration_activate() {
+    $plugin = clubworx_integration_init();
+    $plugin->activate();
+}
+register_activation_hook(__FILE__, 'clubworx_integration_activate');
 
 // Start the plugin
 add_action('plugins_loaded', 'clubworx_integration_init');

@@ -26,6 +26,59 @@ class Clubworx_REST_API {
     }
 
     /**
+     * Create the bookings table and add any columns older installs are missing.
+     */
+    public static function ensure_bookings_schema() {
+        global $wpdb;
+        $api = self::get_instance();
+        $table_name = $wpdb->prefix . 'clubworx_bookings';
+        $exists = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table_name)));
+        if ($exists !== $table_name) {
+            $api->create_bookings_table();
+        } else {
+            $api->update_bookings_table_structure();
+        }
+        $api->backfill_booking_accounts();
+    }
+
+    /**
+     * Location slug stored inside a booking's request JSON, or ''.
+     *
+     * @param string $request_data_json
+     * @return string
+     */
+    public static function account_slug_from_request($request_data_json) {
+        if (!is_string($request_data_json) || $request_data_json === '') {
+            return '';
+        }
+        $data = json_decode($request_data_json, true);
+        if (!is_array($data) || !isset($data['account']) || !is_scalar($data['account'])) {
+            return '';
+        }
+        return sanitize_key((string) $data['account']);
+    }
+
+    /**
+     * SQL WHERE fragment for one dashboard location tab.
+     * Rows saved before the account column existed are filed as "primary";
+     * those still count for a location when the request JSON names it.
+     *
+     * @param string $slug Location slug, or '' / 'all' for every location.
+     * @return array{0:string,1:array<int,string>}
+     */
+    public static function location_filter_sql($slug) {
+        $slug = sanitize_key((string) $slug);
+        if ($slug === '' || $slug === 'all') {
+            return array('1=1', array());
+        }
+        global $wpdb;
+        return array(
+            "(account = %s OR ((account = '' OR account = 'primary') AND request_data LIKE %s))",
+            array($slug, '%"account":"' . $wpdb->esc_like($slug) . '"%'),
+        );
+    }
+
+    /**
      * @return WP_REST_Response
      */
     private function rest_error_from_wp_error(WP_Error $err) {
@@ -995,9 +1048,10 @@ class Clubworx_REST_API {
         // Create table if it doesn't exist
         $this->create_bookings_table();
         
-        // Extract source and medium from request data
-        $source = isset($request_data['source']) ? $request_data['source'] : null;
-        $medium = isset($request_data['medium']) ? $request_data['medium'] : null;
+        // Extract source and medium from request data. The columns are varchar(255);
+        // a longer value makes the whole insert fail and the submission never reaches the dashboard.
+        $source = $this->limit_booking_attr(isset($request_data['source']) ? $request_data['source'] : null);
+        $medium = $this->limit_booking_attr(isset($request_data['medium']) ? $request_data['medium'] : null);
         
         // For booking records, try to get personal info from the current session or form data
         $enhanced_request_data = $request_data;
@@ -1030,18 +1084,48 @@ class Clubworx_REST_API {
             }
         }
         
-        $inserted = $wpdb->insert($table_name, array(
+        $row = array(
             'type' => $type,
             'account' => $account,
-            'request_data' => json_encode($enhanced_request_data),
-            'response_data' => json_encode($response_data),
+            'request_data' => wp_json_encode($enhanced_request_data),
+            'response_data' => wp_json_encode($response_data),
             'source' => $source,
             'medium' => $medium,
             'created_at' => current_time('mysql'),
-        ));
+        );
+        $inserted = $wpdb->insert($table_name, $row);
         if ($inserted === false) {
-            error_log('Clubworx Integration: Failed to save ' . $type . ' record to ' . $table_name . ': ' . $wpdb->last_error);
+            // The account column may have been missing. Add it and try once more.
+            $this->update_bookings_table_structure();
+            $inserted = $wpdb->insert($table_name, $row);
         }
+        if ($inserted === false) {
+            $error = $wpdb->last_error !== '' ? $wpdb->last_error : 'unknown database error';
+            error_log('Clubworx Integration: Failed to save ' . $type . ' record to ' . $table_name . ': ' . $error);
+            update_option('clubworx_last_booking_save_error', $error, false);
+        } else {
+            delete_option('clubworx_last_booking_save_error');
+        }
+    }
+
+    /**
+     * Fit a source or medium value into the varchar(255) column.
+     *
+     * @param mixed $value
+     * @return string|null
+     */
+    private function limit_booking_attr($value) {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        if (is_array($value) || is_object($value)) {
+            $value = wp_json_encode($value);
+        }
+        $value = (string) $value;
+        if (function_exists('mb_substr')) {
+            return mb_substr($value, 0, 255);
+        }
+        return substr($value, 0, 255);
     }
     
     /**
@@ -1117,6 +1201,57 @@ class Clubworx_REST_API {
             $wpdb->query("ALTER TABLE $table_name ADD COLUMN medium varchar(255) DEFAULT NULL");
             $wpdb->query("ALTER TABLE $table_name ADD KEY medium (medium)");
         }
+
+        // Location slug. Missing on installs that never ran the upgrade
+        // (it was hooked too late), which made every new insert fail.
+        $account_exists = $wpdb->get_results("SHOW COLUMNS FROM $table_name LIKE 'account'");
+        if (empty($account_exists)) {
+            $added = $wpdb->query("ALTER TABLE $table_name ADD COLUMN account varchar(191) NOT NULL DEFAULT 'primary' AFTER type");
+            if ($added === false) {
+                $added = $wpdb->query("ALTER TABLE $table_name ADD COLUMN account varchar(191) NOT NULL DEFAULT 'primary'");
+            }
+            if ($added !== false) {
+                $wpdb->query("ALTER TABLE $table_name ADD KEY account (account)");
+            }
+        }
+    }
+
+    /**
+     * Move rows filed as "primary" onto the location named in their request JSON.
+     */
+    private function backfill_booking_accounts() {
+        if (get_option('clubworx_bookings_account_backfill') === '1') {
+            return;
+        }
+        global $wpdb;
+        $table_name = $wpdb->prefix . 'clubworx_bookings';
+        $exists = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table_name)));
+        if ($exists !== $table_name) {
+            return;
+        }
+        $account_exists = $wpdb->get_results("SHOW COLUMNS FROM $table_name LIKE 'account'");
+        if (empty($account_exists)) {
+            return;
+        }
+
+        $rows = $wpdb->get_results("SELECT id, request_data FROM $table_name WHERE account = '' OR account = 'primary'");
+        if (!is_array($rows)) {
+            return;
+        }
+        foreach ($rows as $row) {
+            $slug = self::account_slug_from_request($row->request_data);
+            if ($slug === '' || $slug === 'primary') {
+                continue;
+            }
+            $wpdb->update(
+                $table_name,
+                array('account' => $slug),
+                array('id' => (int) $row->id),
+                array('%s'),
+                array('%d')
+            );
+        }
+        update_option('clubworx_bookings_account_backfill', '1', false);
     }
     
     /**

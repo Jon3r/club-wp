@@ -93,21 +93,21 @@ if (!isset($clubworx_all_locations)) {
                             </select>
                         </div>
 
-                        <div class="form-group" id="ageGroupContainer" style="display: none;">
+                        <div class="form-group clubworx-reveal" id="ageGroupContainer" style="display: none;">
                             <label for="ageGroup" id="ageGroupLabel"><?php _e('Age Group', 'clubworx-integration'); ?> *</label>
                             <select id="ageGroup" name="ageGroup">
                                 <option value=""><?php _e('Select...', 'clubworx-integration'); ?></option>
                             </select>
                         </div>
 
-                        <div class="form-group" id="dayContainer" style="display: none;">
+                        <div class="form-group clubworx-reveal" id="dayContainer" style="display: none;">
                             <label for="day"><?php _e('Day', 'clubworx-integration'); ?> *</label>
                             <select id="day" name="day">
                                 <option value=""><?php _e('Select a day', 'clubworx-integration'); ?></option>
                             </select>
                         </div>
 
-                        <div class="form-group" id="classContainer" style="display: none;">
+                        <div class="form-group clubworx-reveal" id="classContainer" style="display: none;">
                             <label for="class"><?php _e('Class', 'clubworx-integration'); ?> *</label>
                             <select id="class" name="class">
                                 <option value=""><?php _e('Select a class', 'clubworx-integration'); ?></option>
@@ -159,7 +159,7 @@ if (!isset($clubworx_all_locations)) {
             <p id="confirmMessage"><?php _e('Thank you for your interest! We\'ll contact you within 24 hours to confirm your trial class appointment.', 'clubworx-integration'); ?></p>
             <div class="modal-actions">
                 <button id="addToCalendar" class="btn btn-secondary">📅 <?php _e('Add to Calendar', 'clubworx-integration'); ?></button>
-                <button id="confirmOk" class="btn btn-primary"><?php _e('Continue to What to Expect', 'clubworx-integration'); ?></button>
+                <button id="confirmOk" class="btn btn-primary"><?php _e('Close', 'clubworx-integration'); ?></button>
             </div>
         </div>
     </div>

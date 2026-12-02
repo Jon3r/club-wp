@@ -21,9 +21,9 @@ global $wpdb;
 $bookings_table = $wpdb->prefix . 'clubworx_bookings';
 $attribution_table = $wpdb->prefix . 'clubworx_attribution';
 
-// Check if tables exist
-$bookings_exist = $wpdb->get_var("SHOW TABLES LIKE '$bookings_table'") === $bookings_table;
-$attribution_exist = $wpdb->get_var("SHOW TABLES LIKE '$attribution_table'") === $attribution_table;
+// Check if tables exist. Underscores are wildcards in LIKE, so escape them.
+$bookings_exist = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($bookings_table))) === $bookings_table;
+$attribution_exist = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($attribution_table))) === $attribution_table;
 
 // Ensure tables are up to date with latest structure
 if ($bookings_exist) {
@@ -72,17 +72,37 @@ foreach ($all_locs as $loc_row) {
 }
 
 // Get recent bookings (optional filter by location tab)
+list($loc_where, $loc_args) = class_exists('Clubworx_REST_API')
+    ? Clubworx_REST_API::location_filter_sql($bookings_tab)
+    : array('1=1', array());
+
+$clubworx_count = function ($extra_sql) use ($wpdb, $bookings_table, $bookings_exist, $loc_where, $loc_args) {
+    if (!$bookings_exist) {
+        return 0;
+    }
+    $sql = "SELECT COUNT(*) FROM $bookings_table WHERE $loc_where AND ($extra_sql)";
+    if (!empty($loc_args)) {
+        $count = $wpdb->get_var($wpdb->prepare($sql, $loc_args[0], $loc_args[1]));
+    } else {
+        $count = $wpdb->get_var($sql);
+    }
+    return $count === null ? 0 : (int) $count;
+};
+
 $recent_bookings = array();
 if ($bookings_exist) {
-    if ($bookings_tab !== 'all' && $bookings_tab !== '' && isset($all_locs[$bookings_tab])) {
-        $recent_bookings = $wpdb->get_results($wpdb->prepare(
-            "SELECT * FROM $bookings_table WHERE account = %s ORDER BY created_at DESC LIMIT 10",
-            $bookings_tab
-        ));
+    $recent_sql = "SELECT * FROM $bookings_table WHERE $loc_where ORDER BY created_at DESC LIMIT 10";
+    if (!empty($loc_args)) {
+        $recent_bookings = $wpdb->get_results($wpdb->prepare($recent_sql, $loc_args[0], $loc_args[1]));
     } else {
-        $recent_bookings = $wpdb->get_results("SELECT * FROM $bookings_table ORDER BY created_at DESC LIMIT 10");
+        $recent_bookings = $wpdb->get_results($recent_sql);
+    }
+    if (!is_array($recent_bookings)) {
+        $recent_bookings = array();
     }
 }
+
+$booking_save_error = get_option('clubworx_last_booking_save_error');
 
 $rest_schedule_default_url = add_query_arg(
     'account',
@@ -94,6 +114,13 @@ $rest_schedule_default_url = add_query_arg(
 <div class="wrap">
     <h1><?php echo esc_html(get_admin_page_title()); ?></h1>
     
+    <?php if (is_string($booking_save_error) && $booking_save_error !== '') : ?>
+    <div class="notice notice-error">
+        <p><strong><?php esc_html_e('A submission reached ClubWorx but was not saved in WordPress.', 'clubworx-integration'); ?></strong></p>
+        <p><?php echo esc_html($booking_save_error); ?></p>
+    </div>
+    <?php endif; ?>
+
     <?php if (!$any_api_configured) : ?>
     <div class="notice notice-warning">
         <p><strong><?php esc_html_e('Action required: ClubWorx API not configured', 'clubworx-integration'); ?></strong></p>
@@ -135,34 +162,30 @@ $rest_schedule_default_url = add_query_arg(
     <div class="clubworx-stats-grid">
         <div class="clubworx-stat-card">
             <h3><?php _e('Total Bookings', 'clubworx-integration'); ?></h3>
-            <div class="stat-value"><?php echo $bookings_exist ? $wpdb->get_var("SELECT COUNT(*) FROM $bookings_table WHERE type='booking'") : 0; ?></div>
+            <div class="stat-value"><?php echo (int) $clubworx_count("type='booking'"); ?></div>
             <p class="stat-label"><?php _e('All time', 'clubworx-integration'); ?></p>
         </div>
         
         <div class="clubworx-stat-card">
             <h3><?php _e('This Month', 'clubworx-integration'); ?></h3>
-            <div class="stat-value"><?php echo $bookings_exist ? $wpdb->get_var("SELECT COUNT(*) FROM $bookings_table WHERE type='booking' AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)") : 0; ?></div>
+            <div class="stat-value"><?php echo (int) $clubworx_count("type='booking' AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)"); ?></div>
             <p class="stat-label"><?php _e('Last 30 days', 'clubworx-integration'); ?></p>
         </div>
         
         <div class="clubworx-stat-card">
             <h3><?php _e('Info Requests', 'clubworx-integration'); ?></h3>
-            <div class="stat-value"><?php echo $bookings_exist ? $wpdb->get_var("SELECT COUNT(*) FROM $bookings_table WHERE type='prospect'") : 0; ?></div>
+            <div class="stat-value"><?php echo (int) $clubworx_count("type='prospect'"); ?></div>
             <p class="stat-label"><?php _e('All time', 'clubworx-integration'); ?></p>
         </div>
         
         <div class="clubworx-stat-card">
             <h3><?php _e('Conversion Rate', 'clubworx-integration'); ?></h3>
             <div class="stat-value">
-                <?php 
-                if ($bookings_exist) {
-                    $total = $wpdb->get_var("SELECT COUNT(*) FROM $bookings_table");
-                    $bookings = $wpdb->get_var("SELECT COUNT(*) FROM $bookings_table WHERE type='booking'");
-                    $rate = $total > 0 ? round(($bookings / $total) * 100, 1) : 0;
-                    echo $rate . '%';
-                } else {
-                    echo '0%';
-                }
+                <?php
+                $total = (int) $clubworx_count('1=1');
+                $bookings = (int) $clubworx_count("type='booking'");
+                $rate = $total > 0 ? round(($bookings / $total) * 100, 1) : 0;
+                echo $rate . '%';
                 ?>
             </div>
             <p class="stat-label"><?php _e('Bookings vs total submissions', 'clubworx-integration'); ?></p>
@@ -296,7 +319,12 @@ $rest_schedule_default_url = add_query_arg(
             </table>
         <?php else: ?>
             <div class="clubworx-empty-state">
-                <p><?php _e('No bookings yet. Share your booking page to start receiving trial class requests!', 'clubworx-integration'); ?></p>
+                <?php if ($bookings_tab !== 'all' && $bookings_tab !== '') : ?>
+                    <p><?php esc_html_e('No submissions are filed under this location.', 'clubworx-integration'); ?></p>
+                    <p class="description"><?php esc_html_e('All locations lists every saved submission, including older ones still marked primary. A trial that exists in ClubWorx but not here was not stored in WordPress.', 'clubworx-integration'); ?></p>
+                <?php else : ?>
+                    <p><?php _e('No bookings yet. Share your booking page to start receiving trial class requests!', 'clubworx-integration'); ?></p>
+                <?php endif; ?>
                 <p><strong><?php _e('Shortcode:', 'clubworx-integration'); ?></strong> <code>[clubworx_trial_booking]</code></p>
                 <p><strong><?php _e('Master form (location dropdown):', 'clubworx-integration'); ?></strong> <code>[clubworx_trial_booking_master]</code></p>
                 <p class="description"><?php _e('Optional: limit locations with account="slug-one,slug-two" or use master="true" on the standard shortcode.', 'clubworx-integration'); ?></p>

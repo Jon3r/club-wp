@@ -200,6 +200,9 @@ if (isset($_GET['error'])) {
                 <h3><?php esc_html_e('Shortcodes', 'clubworx-integration'); ?></h3>
                 <p><?php esc_html_e('Booking form:', 'clubworx-integration'); ?> <code>[clubworx_trial_booking]</code></p>
                 <p><?php esc_html_e('Optional location:', 'clubworx-integration'); ?> <code>[clubworx_trial_booking account="studio-b"]</code></p>
+                <p><?php esc_html_e('Master form (location dropdown):', 'clubworx-integration'); ?> <code>[clubworx_trial_booking_master]</code></p>
+                <p><?php esc_html_e('Contact form (creates a prospect only, no class booking):', 'clubworx-integration'); ?> <code>[clubworx_contact_form]</code></p>
+                <p class="description"><?php esc_html_e('Collects first name, last name, email and phone. Limit locations with account="slug-one,slug-two". One location hides the dropdown.', 'clubworx-integration'); ?></p>
                 <p><?php esc_html_e('Timetable / pricing aggregation:', 'clubworx-integration'); ?> <code>account="all"</code> <?php esc_html_e('or', 'clubworx-integration'); ?> <code>account="primary,studio-b"</code></p>
             </div>
         </div>
