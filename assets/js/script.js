@@ -1754,7 +1754,7 @@ class TrialClassBookingManager {
     }
 
     /**
-     * The free trial form only offers the adults trial class (event name contains "trial").
+     * Dedicated trial session (event name contains "trial").
      *
      * @param {string} className
      * @return {boolean}
@@ -1762,15 +1762,34 @@ class TrialClassBookingManager {
     isAdultTrialClassName(className) {
         return typeof className === 'string' && /\btrial\b/i.test(className);
     }
-    
+
     /**
-     * Adult trial classes for one day — adults.* buckets first, then name-based fallback.
-     * Only classes whose name contains "Trial" are returned.
+     * Beginner adult class used when a location has no event named "Trial".
+     * Advanced, private, sparring and combatives sessions are not a first class.
+     *
+     * @param {string} className
+     * @return {boolean}
+     */
+    isBeginnerAdultClassName(className) {
+        if (typeof className !== 'string') {
+            return false;
+        }
+        if (this.isKidsClassName(className) || this.isTeenClassName(className)) {
+            return false;
+        }
+        if (/(advanced|private|sparring|combatives)/i.test(className)) {
+            return false;
+        }
+        return /(core\s*skills|all\s*levels|foundations?|\badults?\b)/i.test(className);
+    }
+
+    /**
+     * Adult classes that could be offered on one day, before the trial filter.
      *
      * @param {string} day
      * @return {string[]}
      */
-    getAdultClassesForDay(day) {
+    adultClassCandidatesForDay(day) {
         const fromBuckets = [];
         const adultsSchedule = this.schedule && this.schedule.adults ? this.schedule.adults : {};
         Object.keys(adultsSchedule).forEach(ag => {
@@ -1780,16 +1799,49 @@ class TrialClassBookingManager {
             }
         });
 
-        const candidates = [...new Set([
+        return [...new Set([
             ...fromBuckets,
             ...this.getAllClassesForDay(day).filter(className => this.isAdultClassName(className))
         ])];
+    }
 
-        return candidates.filter(className =>
+    /**
+     * True when this location publishes a class whose name contains "Trial".
+     * Sydney does; Northern Beaches does not.
+     *
+     * @return {boolean}
+     */
+    scheduleHasNamedAdultTrial() {
+        return Array.from(this.collectScheduleDayKeys()).some(dayKey => {
+            return this.adultClassCandidatesForDay(dayKey).some(className =>
+                !this.isKidsClassName(className) &&
+                !this.isTeenClassName(className) &&
+                this.isAdultTrialClassName(className)
+            );
+        });
+    }
+    
+    /**
+     * Adult classes for one day.
+     * Locations with a "Trial" event only offer those. Locations without one
+     * offer beginner classes (All Levels, Core Skills) instead.
+     *
+     * @param {string} day
+     * @return {string[]}
+     */
+    getAdultClassesForDay(day) {
+        const candidates = this.adultClassCandidatesForDay(day);
+        const namedTrials = candidates.filter(className =>
             !this.isKidsClassName(className) &&
             !this.isTeenClassName(className) &&
             this.isAdultTrialClassName(className)
         );
+
+        if (this.scheduleHasNamedAdultTrial()) {
+            return namedTrials;
+        }
+
+        return candidates.filter(className => this.isBeginnerAdultClassName(className));
     }
     
     // Filter kids classes by visible age bracket in class name.
@@ -1838,6 +1890,7 @@ class TrialClassBookingManager {
     // Collect classes for teens based on strict age-group rules.
     getTeensClassesForDay(ageGroup, day) {
         const kidsClasses = this.getKidsClassesForDay(day);
+        const teensBucket = (this.schedule && this.schedule.teens && this.schedule.teens[day]) || [];
         const adultsClasses = [];
         const adultsSchedule = this.schedule && this.schedule.adults ? this.schedule.adults : {};
         Object.keys(adultsSchedule).forEach(adultsAgeGroup => {
@@ -1846,7 +1899,7 @@ class TrialClassBookingManager {
             }
         });
         
-        const allClasses = [...new Set([...(kidsClasses || []), ...adultsClasses])];
+        const allClasses = [...new Set([...(teensBucket || []), ...(kidsClasses || []), ...adultsClasses])];
         
         if (ageGroup === 'under13') {
             // Under 13 teens: Warriors (8–12) only — not Mini/Tiny (5–7 / 3–4).
@@ -1864,12 +1917,18 @@ class TrialClassBookingManager {
         }
         
         if (ageGroup === 'over13') {
-            // Over 13: show only the Teens 13+/Combatives class.
+            // Over 13: teen-named classes (13+, 11–17, 12–17, combatives). Not adult classes.
             return allClasses.filter(className => {
                 if (typeof className !== 'string') {
                     return false;
                 }
-                return /(teens?.*13\+|13\+|teens?\s*&\s*warriors?\s*combatives|combatives)/i.test(className);
+                if (/\badults?\b/i.test(className)) {
+                    return false;
+                }
+                if (/mini\s*warriors?|tiny\s*warriors?|\b8\s*[-–]\s*12\b/i.test(className)) {
+                    return false;
+                }
+                return /(teenagers?|teens?|13\+|combatives)/i.test(className);
             });
         }
         
