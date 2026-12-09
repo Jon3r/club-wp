@@ -1001,16 +1001,23 @@ class TrialClassBookingManager {
             numberEl.textContent = String(date.getUTCDate());
             const availEl = document.createElement('small');
             availEl.className = 'clubworx-day-choice__avail';
+            let availLabel = '';
+            let availShort = '';
             if (isPast) {
-                availEl.textContent = 'Past';
+                availLabel = 'Past';
+                availShort = 'Past';
             } else if (!sessions.length) {
-                availEl.textContent = 'No trial';
+                availLabel = 'No trial';
+                availShort = 'None';
             } else if (sessions.length === 1) {
-                availEl.textContent = '1 class';
+                availLabel = '1 class';
+                availShort = '1 class';
             } else {
-                availEl.textContent = `${sessions.length} classes`;
+                availLabel = `${sessions.length} classes`;
+                availShort = `${sessions.length} cls`;
             }
-            btn.setAttribute('aria-label', `${fullDate.format(date)}. ${availEl.textContent}.`);
+            availEl.textContent = availShort;
+            btn.setAttribute('aria-label', `${fullDate.format(date)}. ${availLabel}.`);
             btn.append(weekdayEl, numberEl, availEl);
             btn.addEventListener('click', () => this.chooseDate(date, weekday, sessions, btn));
             this.elements.weekStrip.appendChild(btn);
