@@ -112,6 +112,288 @@ class Clubworx_REST_API {
     }
 
     /**
+     * Sanitize a ClubWorx public website slug (app.clubworx.com/websites/{slug}/...).
+     *
+     * @param string $domain
+     * @return string
+     */
+    private function sanitize_website_domain($domain) {
+        $domain = strtolower(trim((string) $domain));
+        $domain = preg_replace('/^https?:\/\//', '', $domain);
+        $domain = preg_replace('/^app\.clubworx\.com\/websites\//', '', $domain);
+        $domain = explode('/', $domain)[0];
+        return preg_replace('/[^a-z0-9-]/', '', $domain);
+    }
+
+    /**
+     * Candidate ClubWorx website slugs for a location when website_domain is blank.
+     *
+     * @param array<string,mixed> $loc
+     * @param string              $slug
+     * @return array<int,string>
+     */
+    private function website_domain_candidates($loc, $slug) {
+        $candidates = array();
+        $slug = sanitize_key((string) $slug);
+        $label = isset($loc['label']) ? strtolower((string) $loc['label']) : '';
+
+        if ($slug !== '') {
+            $candidates[] = $slug;
+            $candidates[] = preg_replace('/^kmdi-/', '', $slug);
+        }
+
+        $haystack = $slug . ' ' . $label;
+        if (strpos($haystack, 'northern') !== false || strpos($haystack, 'beach') !== false || strpos($haystack, 'warriewood') !== false) {
+            $candidates[] = 'krav-maga-northern-beaches-1';
+            $candidates[] = 'krav-maga-northern-beaches';
+            $candidates[] = 'kmdi-northern-beaches';
+        }
+        if (strpos($haystack, 'sydney') !== false || strpos($haystack, 'surry') !== false || $slug === 'primary' || strpos($haystack, 'she fight') !== false) {
+            $candidates[] = 'kmdi';
+            $candidates[] = 'kmdi-sydney';
+        }
+
+        $out = array();
+        foreach ($candidates as $c) {
+            $c = $this->sanitize_website_domain($c);
+            if ($c !== '' && !in_array($c, $out, true)) {
+                $out[] = $c;
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Resolve the ClubWorx public website slug for prospect free-trial APIs.
+     *
+     * @param array<string,mixed> $loc
+     * @param string              $slug Location settings slug.
+     * @return string Empty when none can be resolved.
+     */
+    private function resolve_website_domain($loc, $slug) {
+        if (!is_array($loc)) {
+            $loc = array();
+        }
+        $configured = isset($loc['website_domain']) ? $this->sanitize_website_domain($loc['website_domain']) : '';
+        if ($configured !== '') {
+            return $configured;
+        }
+
+        $cache_key = 'clubworx_website_domain_' . sanitize_key((string) $slug);
+        $cached = get_transient($cache_key);
+        if (is_string($cached) && $cached !== '') {
+            return $this->sanitize_website_domain($cached);
+        }
+
+        foreach ($this->website_domain_candidates($loc, $slug) as $candidate) {
+            $probe = $this->fetch_prospect_space_events($candidate, time() - DAY_IN_SECONDS, time() + (2 * DAY_IN_SECONDS));
+            if (is_array($probe)) {
+                set_transient($cache_key, $candidate, WEEK_IN_SECONDS);
+                error_log('Clubworx Integration: Auto-detected website domain "' . $candidate . '" for ' . $slug);
+                return $candidate;
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * Events that still have prospect (free trial) spaces on the ClubWorx website calendar.
+     *
+     * @param string $domain Website slug.
+     * @param int    $start_ts Unix start.
+     * @param int    $end_ts   Unix end.
+     * @return array<int,array<string,mixed>>|null Null on transport/API failure; empty array when none.
+     */
+    private function fetch_prospect_space_events($domain, $start_ts, $end_ts) {
+        $domain = $this->sanitize_website_domain($domain);
+        if ($domain === '') {
+            return null;
+        }
+
+        $url = add_query_arg(
+            array(
+                'start' => (int) $start_ts,
+                'end' => (int) $end_ts,
+                'prospect_spaces_available' => 1,
+                '_' => time(),
+            ),
+            'https://app.clubworx.com/websites/' . rawurlencode($domain) . '/calendar/data'
+        );
+
+        $response = wp_remote_get($url, array(
+            'headers' => array(
+                'Accept' => 'application/json',
+                'X-Requested-With' => 'XMLHttpRequest',
+            ),
+            'timeout' => 30,
+        ));
+
+        if (is_wp_error($response)) {
+            error_log('Clubworx Integration: calendar/data error for ' . $domain . ': ' . $response->get_error_message());
+            return null;
+        }
+
+        $code = (int) wp_remote_retrieve_response_code($response);
+        $body = json_decode(wp_remote_retrieve_body($response), true);
+        if ($code !== 200 || !is_array($body)) {
+            error_log('Clubworx Integration: calendar/data HTTP ' . $code . ' for ' . $domain);
+            return null;
+        }
+
+        return $body;
+    }
+
+    /**
+     * Display name matching the trial form schedule (e.g. "She Fights Back - 1:00 PM").
+     *
+     * @param array<string,mixed> $event Calendar/data event.
+     * @param array<string,mixed>|null $loc
+     * @return string
+     */
+    private function calendar_event_display_name($event, $loc = null) {
+        if (!is_array($event) || empty($event['title']) || empty($event['start'])) {
+            return '';
+        }
+
+        $tz_str = 'Australia/Sydney';
+        if (is_array($loc) && !empty($loc['timetable']['timezone'])) {
+            $tz_str = $loc['timetable']['timezone'];
+        }
+        try {
+            $tz = new DateTimeZone($tz_str);
+        } catch (Exception $e) {
+            $tz = new DateTimeZone('Australia/Sydney');
+        }
+
+        $dt = DateTime::createFromFormat('Y/m/d H:i', (string) $event['start'], $tz);
+        if (!$dt) {
+            $dt = date_create((string) $event['start'], $tz);
+        }
+        if (!$dt) {
+            return (string) $event['title'];
+        }
+
+        return (string) $event['title'] . ' - ' . $dt->format('g:i A');
+    }
+
+    /**
+     * Replace schedule.bookable with classes that still have ClubWorx prospect spaces.
+     *
+     * @param array<string,mixed> $schedule
+     * @param string              $domain
+     * @param array<string,mixed> $loc
+     * @return array<string,mixed>
+     */
+    private function apply_prospect_space_bookable($schedule, $domain, $loc) {
+        if (!is_array($schedule)) {
+            $schedule = $this->empty_schedule_tree();
+        }
+
+        $tz_str = !empty($loc['timetable']['timezone']) ? $loc['timetable']['timezone'] : 'Australia/Sydney';
+        try {
+            $tz = new DateTimeZone($tz_str);
+        } catch (Exception $e) {
+            $tz = new DateTimeZone('Australia/Sydney');
+        }
+
+        $week_start = new DateTime('monday this week 00:00:00', $tz);
+        $week_end = new DateTime('sunday this week 23:59:59', $tz);
+        $events = $this->fetch_prospect_space_events(
+            $domain,
+            $week_start->getTimestamp() - DAY_IN_SECONDS,
+            $week_end->getTimestamp() + DAY_IN_SECONDS
+        );
+
+        if (!is_array($events)) {
+            return $schedule;
+        }
+
+        $bookable = array();
+        foreach ($events as $event) {
+            if (!empty($event['cancelled']) || !empty($event['old_event'])) {
+                continue;
+            }
+            if (isset($event['prospect_vacancies_count']) && (int) $event['prospect_vacancies_count'] <= 0) {
+                continue;
+            }
+            $name = $this->calendar_event_display_name($event, $loc);
+            if ($name !== '') {
+                $bookable[] = $name;
+            }
+        }
+
+        $schedule['bookable'] = array_values(array_unique($bookable));
+        error_log('Clubworx Integration: Prospect-space bookable for ' . $domain . ': ' . wp_json_encode($schedule['bookable']));
+        return $schedule;
+    }
+
+    /**
+     * Book a prospect into an event via the ClubWorx website free-trial endpoint.
+     * This accepts classes with prospect spaces even when free_class is false.
+     *
+     * @param string $domain
+     * @param array<string,string> $contact first_name, last_name, email, phone
+     * @param int|string $event_id
+     * @return array{ok:bool,body?:mixed,error?:string,http?:int}
+     */
+    private function book_via_website_free_trial($domain, $contact, $event_id) {
+        $domain = $this->sanitize_website_domain($domain);
+        if ($domain === '' || empty($event_id)) {
+            return array('ok' => false, 'error' => 'Missing ClubWorx website domain or event.');
+        }
+
+        $payload = array(
+            'contact' => array(
+                'contact_information' => array(
+                    'first_name' => isset($contact['first_name']) ? $contact['first_name'] : '',
+                    'last_name' => isset($contact['last_name']) ? $contact['last_name'] : '',
+                    'email' => isset($contact['email']) ? $contact['email'] : '',
+                    'phone_number' => isset($contact['phone']) ? $contact['phone'] : '',
+                ),
+                'booking' => array(
+                    'event_id' => (int) $event_id,
+                ),
+            ),
+        );
+
+        $url = 'https://app.clubworx.com/websites/' . rawurlencode($domain) . '/free_trials';
+        $response = wp_remote_post($url, array(
+            'headers' => array(
+                'Content-Type' => 'application/json',
+                'Accept' => 'application/json',
+                'X-Requested-With' => 'XMLHttpRequest',
+            ),
+            'body' => wp_json_encode($payload),
+            'timeout' => 45,
+        ));
+
+        if (is_wp_error($response)) {
+            return array('ok' => false, 'error' => $response->get_error_message());
+        }
+
+        $http = (int) wp_remote_retrieve_response_code($response);
+        $body = json_decode(wp_remote_retrieve_body($response), true);
+        error_log('Clubworx Integration: free_trials response HTTP ' . $http . ': ' . wp_json_encode($body));
+
+        if (!is_array($body) || !array_key_exists('error', $body)) {
+            return array('ok' => false, 'error' => 'Unexpected response from ClubWorx free trial booking.', 'http' => $http, 'body' => $body);
+        }
+
+        $err = $body['error'];
+        // ClubWorx returns the created prospect under "error". A numeric/string id means success.
+        if (is_array($err) && !empty($err['id'])) {
+            return array('ok' => true, 'body' => $err, 'http' => $http);
+        }
+
+        if (is_string($err) && $err !== '') {
+            return array('ok' => false, 'error' => $err, 'http' => $http, 'body' => $body);
+        }
+
+        return array('ok' => false, 'error' => 'ClubWorx did not accept this free trial booking.', 'http' => $http, 'body' => $body);
+    }
+
+    /**
      * @param array<string,array<string,mixed>> $slug_schedules slug => schedule
      * @return array<string,mixed>
      */
@@ -384,7 +666,7 @@ class Clubworx_REST_API {
         }
 
         $first = $slugs[0];
-        $cache_key = 'clubworx_schedule_free_' . $first;
+        $cache_key = 'clubworx_schedule_ps1_' . $first;
         $debug_info = array(
             'clubworx_configured' => $clubworx_configured,
             'accounts' => $slugs,
@@ -633,8 +915,10 @@ class Clubworx_REST_API {
             return $this->rest_error_from_wp_error($resolved);
         }
 
+        $slug = isset($resolved['_slug']) ? sanitize_key($resolved['_slug']) : Clubworx_Locations::get_default_slug();
         $clubworx_api_url = $resolved['api_url'];
         $clubworx_api_key = $resolved['api_key'];
+        $website_domain = $this->resolve_website_domain($resolved, $slug);
 
         $selectedClass = isset($data['selectedClass']) ? $data['selectedClass'] : '';
         $day = isset($data['day']) ? $data['day'] : '';
@@ -648,11 +932,25 @@ class Clubworx_REST_API {
         // Extract time from the selected class
         $time = $this->extract_time_from_class($selectedClass);
         $className = $this->extract_name_from_class($selectedClass);
+
+        // Prefer the public free-trial calendar when a website domain is known. That list
+        // includes prospect-space classes (She Fights Back, Northern Beaches All Levels)
+        // that the v2 events API marks free_class=false.
+        if ($website_domain !== '') {
+            $cal_match = $this->find_prospect_space_event($website_domain, $resolved, $className, $day, $time);
+            if (is_array($cal_match)) {
+                error_log('Clubworx Integration: Matched prospect-space event ' . wp_json_encode($cal_match));
+                return new WP_REST_Response(array(
+                    'success' => true,
+                    'event' => $cal_match,
+                ), 200);
+            }
+        }
         
         // Fetch events from ClubWorx API to get the actual event_id
         // Include past few days to catch events that might have already started
         $start_date = date('Y-m-d', strtotime('-3 days'));
-        $end_date = date('Y-m-d', strtotime('+7 days'));
+        $end_date = date('Y-m-d', strtotime('+14 days'));
         
         // Ensure the base URL ends with /api/v2/ to avoid double paths
         $base_url = rtrim($clubworx_api_url, '/');
@@ -822,6 +1120,111 @@ class Clubworx_REST_API {
             'event' => $eventData
         ), 200);
     }
+
+    /**
+     * Match a selected class to a ClubWorx website calendar event that still has
+     * prospect (free trial) spaces.
+     *
+     * @param string              $domain
+     * @param array<string,mixed> $loc
+     * @param string              $className
+     * @param string              $day
+     * @param string              $time
+     * @return array<string,mixed>|null
+     */
+    private function find_prospect_space_event($domain, $loc, $className, $day, $time) {
+        $start_ts = time() - (3 * DAY_IN_SECONDS);
+        $end_ts = time() + (21 * DAY_IN_SECONDS);
+        $events = $this->fetch_prospect_space_events($domain, $start_ts, $end_ts);
+        if (!is_array($events) || empty($events)) {
+            return null;
+        }
+
+        $tz_str = !empty($loc['timetable']['timezone']) ? $loc['timetable']['timezone'] : 'Australia/Sydney';
+        try {
+            $tz = new DateTimeZone($tz_str);
+        } catch (Exception $e) {
+            $tz = new DateTimeZone('Australia/Sydney');
+        }
+
+        $day_name = strtolower((string) $day);
+        $target_time = date('H:i', strtotime($time));
+        $class_l = strtolower((string) $className);
+        $now_ts = time();
+
+        usort($events, function ($a, $b) {
+            $ta = isset($a['start']) ? strtotime(str_replace('/', '-', $a['start'])) : 0;
+            $tb = isset($b['start']) ? strtotime(str_replace('/', '-', $b['start'])) : 0;
+            return $ta <=> $tb;
+        });
+
+        foreach ($events as $event) {
+            if (!is_array($event) || empty($event['id']) || empty($event['title']) || empty($event['start'])) {
+                continue;
+            }
+            if (!empty($event['cancelled']) || !empty($event['old_event'])) {
+                continue;
+            }
+            if (isset($event['prospect_vacancies_count']) && (int) $event['prospect_vacancies_count'] <= 0) {
+                continue;
+            }
+
+            $dt = DateTime::createFromFormat('Y/m/d H:i', (string) $event['start'], $tz);
+            if (!$dt) {
+                $dt = date_create((string) $event['start'], $tz);
+            }
+            if (!$dt) {
+                continue;
+            }
+
+            $event_ts = $dt->getTimestamp();
+            if ($event_ts < $now_ts) {
+                continue;
+            }
+
+            $event_day = strtolower($dt->format('l'));
+            $event_time = $dt->format('H:i');
+            $title_l = strtolower((string) $event['title']);
+            $name_matches = ($title_l === $class_l) || (strpos($title_l, $class_l) !== false) || (strpos($class_l, $title_l) !== false);
+
+            if ($name_matches && $event_day === $day_name && $event_time === $target_time) {
+                $iso = $dt->format('c');
+                $end_dt = clone $dt;
+                if (!empty($event['end'])) {
+                    $parsed_end = DateTime::createFromFormat('Y/m/d H:i', (string) $event['end'], $tz);
+                    if ($parsed_end) {
+                        $end_dt = $parsed_end;
+                    } else {
+                        $end_dt->modify('+1 hour');
+                    }
+                } else {
+                    $end_dt->modify('+1 hour');
+                }
+
+                $location_name = '';
+                if (!empty($event['classroom_name']) && is_string($event['classroom_name'])) {
+                    $location_name = $event['classroom_name'];
+                } elseif (!empty($loc['label'])) {
+                    $location_name = (string) $loc['label'];
+                }
+
+                return array(
+                    'event_id' => $event['id'],
+                    'event_name' => $event['title'],
+                    'event_start_at' => $iso,
+                    'event_end_at' => $end_dt->format('c'),
+                    'class_name' => $className,
+                    'day' => $day,
+                    'time' => $time,
+                    'location_name' => $location_name,
+                    'instructor_name' => isset($event['instructor_names']) ? (string) $event['instructor_names'] : '',
+                    'open_to_prospects' => true,
+                );
+            }
+        }
+
+        return null;
+    }
     
     /**
      * Error response for the class lookup. Never invent an event ID: ClubWorx
@@ -918,6 +1321,61 @@ class Clubworx_REST_API {
         $slug = isset($resolved['_slug']) ? sanitize_key($resolved['_slug']) : Clubworx_Locations::get_default_slug();
         $clubworx_api_url = $resolved['api_url'];
         $clubworx_api_key = $resolved['api_key'];
+        $website_domain = $this->resolve_website_domain($resolved, $slug);
+
+        $event_id = isset($data['event_id']) ? $data['event_id'] : '';
+        $personal = (isset($data['personal']) && is_array($data['personal'])) ? $data['personal'] : array();
+        $contact = array(
+            'first_name' => isset($personal['firstName']) ? $personal['firstName'] : (isset($data['first_name']) ? $data['first_name'] : ''),
+            'last_name' => isset($personal['lastName']) ? $personal['lastName'] : (isset($data['last_name']) ? $data['last_name'] : ''),
+            'email' => isset($personal['email']) ? $personal['email'] : (isset($data['email']) ? $data['email'] : ''),
+            'phone' => isset($personal['phone']) ? $personal['phone'] : (isset($data['phone']) ? $data['phone'] : ''),
+        );
+
+        $loc = $resolved;
+        unset($loc['_slug']);
+
+        error_log('Clubworx Integration: Creating booking with data: ' . json_encode($data));
+
+        // Website free_trials books prospects into classes that have Max. Prospects
+        // spaces, including She Fights Back / Northern Beaches sessions where
+        // free_class is false. The v2 /bookings endpoint rejects those as members-only.
+        if ($website_domain !== '' && $event_id !== '' && $contact['first_name'] !== '' && $contact['email'] !== '' && $contact['phone'] !== '') {
+            $ft = $this->book_via_website_free_trial($website_domain, $contact, $event_id);
+            if (!empty($ft['ok'])) {
+                $ft_body = isset($ft['body']) && is_array($ft['body']) ? $ft['body'] : array();
+                $body = array(
+                    'booking_id' => 'ft_' . (isset($ft_body['id']) ? $ft_body['id'] : time()) . '_' . $event_id,
+                    'event_id' => $event_id,
+                    'contact_key' => isset($data['contact_key']) ? $data['contact_key'] : '',
+                    'contact_id' => isset($ft_body['id']) ? $ft_body['id'] : null,
+                    'state' => 'not_attended',
+                    'free_trial_website' => true,
+                    'location_name' => isset($resolved['label']) ? $resolved['label'] : '',
+                );
+                $this->store_booking_data('booking', $data, $body, $slug);
+
+                if (!empty($loc['email']['enabled'])) {
+                    Clubworx_SMTP_Context::with_location($loc, function () use ($data, $body, $loc) {
+                        $this->send_booking_notification($data, $body, $loc);
+                    });
+                }
+
+                return new WP_REST_Response($body, 200);
+            }
+
+            $ft_error = isset($ft['error']) ? (string) $ft['error'] : 'ClubWorx did not accept this free trial booking.';
+            error_log('Clubworx Integration: free_trials booking failed: ' . $ft_error);
+            // Do not fall through to v2 /bookings for the same members-only class —
+            // that only produces a second, less accurate "Members only" error.
+            $this->store_booking_data('booking', $data, array('error' => $ft_error, 'free_trial_website' => true), $slug);
+            return new WP_REST_Response(array(
+                'success' => false,
+                'error' => $ft_error,
+                'clubworx_status' => isset($ft['http']) ? $ft['http'] : 400,
+                'clubworx_error' => isset($ft['body']) ? $ft['body'] : null,
+            ), 422);
+        }
 
         $base_url = rtrim($clubworx_api_url, '/');
         if (!str_ends_with($base_url, '/api/v2')) {
@@ -927,12 +1385,11 @@ class Clubworx_REST_API {
 
         $form_data = array(
             'contact_key' => isset($data['contact_key']) ? $data['contact_key'] : '',
-            'event_id' => isset($data['event_id']) ? $data['event_id'] : '',
+            'event_id' => $event_id,
         );
 
         $form_string = http_build_query($form_data);
 
-        error_log('Clubworx Integration: Creating booking with data: ' . json_encode($data));
         error_log('Clubworx Integration: Form data: ' . $form_string);
         error_log('Clubworx Integration: API URL: ' . $api_url);
 
@@ -958,9 +1415,6 @@ class Clubworx_REST_API {
         error_log('Clubworx Integration: Response code: ' . $response_code);
 
         $this->store_booking_data('booking', $data, $body, $slug);
-
-        $loc = $resolved;
-        unset($loc['_slug']);
 
         // ClubWorx answers 200 or 201 on success. Anything else is a real failure:
         // report it to the visitor instead of showing a fake "booked" confirmation.
@@ -1644,7 +2098,8 @@ class Clubworx_REST_API {
             return $this->get_fallback_schedule_for_location($loc);
         }
 
-        $cache_key = 'clubworx_schedule_free_' . $slug;
+        // v2 cache key: bookable list may come from prospect-space calendar data.
+        $cache_key = 'clubworx_schedule_ps1_' . $slug;
         $cached_schedule = get_transient($cache_key);
 
         if ($cached_schedule !== false) {
@@ -1704,6 +2159,14 @@ class Clubworx_REST_API {
             }
 
             $formatted_schedule = $this->format_clubworx_schedule($schedule_data);
+
+            // Prefer ClubWorx prospect-space calendar for what can be booked as a free trial.
+            // free_class alone misses She Fights Back / Northern Beaches classes that still
+            // have Max. Prospects spaces on the public free-trial calendar.
+            $website_domain = $this->resolve_website_domain($loc, $slug);
+            if ($website_domain !== '') {
+                $formatted_schedule = $this->apply_prospect_space_bookable($formatted_schedule, $website_domain, $loc);
+            }
 
             $cache_expiration = $this->get_sunday_midnight_timestamp();
             $cache_duration = $cache_expiration - time();

@@ -169,6 +169,9 @@ class Clubworx_Locations {
             'label' => $label !== '' ? $label : __('Location', 'clubworx-integration'),
             'api_url' => '',
             'api_key' => '',
+            // ClubWorx public website slug (e.g. kmdi, krav-maga-northern-beaches-1).
+            // Used for prospect free-trial calendar data and /websites/{domain}/free_trials booking.
+            'website_domain' => '',
             'analytics' => array(
                 'mode' => 'none',
                 'ga4_measurement_id' => '',
