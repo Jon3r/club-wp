@@ -4332,6 +4332,11 @@ class Clubworx_REST_API {
                 );
             }
         }
+
+        // Private Training is members-only booking, not a public timetable class.
+        $all_classes = array_values(array_filter($all_classes, function ($class) {
+            return !$this->is_private_training_class($class['name']);
+        }));
         
         // Sort by time
         usort($all_classes, function($a, $b) {
@@ -4346,6 +4351,19 @@ class Clubworx_REST_API {
             });
         }
         return $all_classes;
+    }
+
+    /**
+     * Whether a class name should be hidden from the public timetable.
+     *
+     * @param string $class_name Display name (without time suffix).
+     * @return bool
+     */
+    private function is_private_training_class($class_name) {
+        if (!is_string($class_name) || $class_name === '') {
+            return false;
+        }
+        return (bool) preg_match('/private\s*training/i', $class_name);
     }
     
     /**
