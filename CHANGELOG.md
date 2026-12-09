@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Trial booking form uses a multi-step layout (Class → Details → Review), matching the getting-started flow: gym/programme cards, age group when needed, a four-week date strip, then session times. Master shortcode still offers location cards; location-specific shortcodes keep a locked gym and that location’s schedule.
+- Multi-step cards, progress, review summary, and back buttons use the same per-location Form Design colours (and theme integration) as the rest of the booking form.
 
 ## [3.5.10] - 2026-12-09
 

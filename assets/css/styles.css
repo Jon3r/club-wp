@@ -774,15 +774,15 @@ input.error:focus, select.error:focus, textarea.error:focus {
     width: 1.75rem;
     height: 1.75rem;
     border-radius: 9999px;
-    border: 2px solid var(--border-color);
+    border: 2px solid var(--clubworx-field-border-color, var(--border-color));
     font-size: 0.8125rem;
     font-weight: 700;
     flex-shrink: 0;
 }
 
 .clubworx-step-progress__item.is-active .clubworx-step-progress__num {
-    border-color: var(--accent-color);
-    background: var(--accent-color);
+    border-color: var(--clubworx-field-focus-color, var(--accent-color));
+    background: var(--clubworx-field-focus-color, var(--accent-color));
     color: #fff;
 }
 
@@ -803,12 +803,12 @@ input.error:focus, select.error:focus, textarea.error:focus {
 .clubworx-book-step h3 {
     font-size: 1.35rem;
     font-weight: 700;
-    color: var(--text-primary);
+    color: var(--clubworx-section-heading-color, var(--text-primary));
     margin: 0 0 0.35rem;
 }
 
 .clubworx-step-lead {
-    color: var(--text-secondary);
+    color: var(--clubworx-label-text-color, var(--text-secondary));
     font-size: 0.9375rem;
     margin: 0 0 1.25rem;
 }
@@ -824,7 +824,7 @@ input.error:focus, select.error:focus, textarea.error:focus {
     font-size: 1rem;
     font-weight: 700;
     margin: 0 0 0.75rem;
-    color: var(--text-primary);
+    color: var(--clubworx-section-heading-color, var(--text-primary));
 }
 
 .clubworx-choice-block__title span:first-child {
@@ -834,8 +834,8 @@ input.error:focus, select.error:focus, textarea.error:focus {
     width: 1.4rem;
     height: 1.4rem;
     border-radius: 9999px;
-    background: var(--bg-tertiary);
-    border: 1px solid var(--border-color);
+    background: var(--clubworx-section-bg-color, var(--bg-tertiary));
+    border: 1px solid var(--clubworx-field-border-color, var(--border-color));
     font-size: 0.75rem;
 }
 
@@ -856,10 +856,10 @@ input.error:focus, select.error:focus, textarea.error:focus {
     width: 100%;
     text-align: left;
     padding: 0.9rem 1rem;
-    border: 2px solid var(--border-color);
-    border-radius: 0.85rem;
-    background: var(--bg-primary);
-    color: var(--text-primary);
+    border: 2px solid var(--clubworx-field-border-color, var(--border-color));
+    border-radius: var(--clubworx-border-radius, 0.85rem);
+    background: var(--clubworx-field-bg-color, var(--bg-primary));
+    color: var(--clubworx-field-text-color, var(--text-primary));
     cursor: pointer;
     transition: border-color var(--transition-fast), background-color var(--transition-fast), transform var(--transition-fast);
 }
@@ -872,22 +872,22 @@ input.error:focus, select.error:focus, textarea.error:focus {
 
 .clubworx-choice-card small,
 .clubworx-day-choice small {
-    color: var(--text-secondary);
+    color: var(--clubworx-label-text-color, var(--text-secondary));
     font-size: 0.75rem;
     line-height: 1.35;
 }
 
 .clubworx-choice-card:hover,
 .clubworx-day-choice:hover:not(:disabled) {
-    border-color: var(--accent-color);
+    border-color: var(--clubworx-field-focus-color, var(--accent-color));
 }
 
 .clubworx-choice-card.is-selected,
 .clubworx-day-choice.is-selected,
 .clubworx-choice-card.is-locked {
-    border-color: var(--accent-color);
-    background: color-mix(in srgb, var(--accent-color) 8%, var(--bg-primary));
-    box-shadow: inset 0 0 0 1px var(--accent-color);
+    border-color: var(--clubworx-field-focus-color, var(--accent-color));
+    background: color-mix(in srgb, var(--clubworx-field-focus-color, var(--accent-color)) 8%, var(--clubworx-field-bg-color, var(--bg-primary)));
+    box-shadow: inset 0 0 0 1px var(--clubworx-field-focus-color, var(--accent-color));
 }
 
 .clubworx-choice-card.is-locked {
@@ -897,7 +897,7 @@ input.error:focus, select.error:focus, textarea.error:focus {
 .clubworx-choice-card:focus-visible,
 .clubworx-day-choice:focus-visible,
 .clubworx-week-nav__btn:focus-visible {
-    outline: 2px solid var(--accent-color);
+    outline: 2px solid var(--clubworx-field-focus-color, var(--accent-color));
     outline-offset: 2px;
 }
 
@@ -923,7 +923,7 @@ input.error:focus, select.error:focus, textarea.error:focus {
 .clubworx-day-choice:disabled {
     opacity: 0.45;
     cursor: not-allowed;
-    background: var(--bg-tertiary);
+    background: var(--clubworx-section-bg-color, var(--bg-tertiary));
 }
 
 .clubworx-week-nav {
@@ -947,9 +947,9 @@ input.error:focus, select.error:focus, textarea.error:focus {
     width: 2.25rem;
     height: 2.25rem;
     border-radius: 9999px;
-    border: 2px solid var(--border-color);
-    background: var(--bg-primary);
-    color: var(--text-primary);
+    border: 2px solid var(--clubworx-field-border-color, var(--border-color));
+    background: var(--clubworx-field-bg-color, var(--bg-primary));
+    color: var(--clubworx-field-text-color, var(--text-primary));
     font-size: 1.25rem;
     line-height: 1;
     cursor: pointer;
@@ -1008,10 +1008,10 @@ input.error:focus, select.error:focus, textarea.error:focus {
     align-items: center;
     justify-content: center;
     padding: 0.85rem 1.25rem;
-    border-radius: var(--button-radius);
-    border: 2px solid var(--border-color);
-    background: transparent;
-    color: var(--text-primary);
+    border-radius: var(--clubworx-border-radius, var(--button-radius));
+    border: 2px solid var(--clubworx-field-border-color, var(--border-color));
+    background: var(--clubworx-secondary-button-bg, transparent);
+    color: var(--clubworx-field-text-color, var(--text-primary));
     font-weight: 600;
     cursor: pointer;
 }
@@ -1019,9 +1019,9 @@ input.error:focus, select.error:focus, textarea.error:focus {
 .clubworx-review-summary {
     margin: 0 0 1.25rem;
     padding: 1rem 1.15rem;
-    border: 2px solid var(--border-color);
-    border-radius: 1rem;
-    background: var(--bg-tertiary);
+    border: 2px solid var(--clubworx-field-border-color, var(--border-color));
+    border-radius: var(--clubworx-border-radius, 1rem);
+    background: var(--clubworx-section-bg-color, var(--bg-tertiary));
 }
 
 .clubworx-review-summary > div {
