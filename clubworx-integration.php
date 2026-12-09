@@ -3,7 +3,7 @@
  * Plugin Name: Clubworx Integration
  * Plugin URI: https://wordpress.org/plugins/clubworx-integration
  * Description: Trial class booking with ClubWorx API, optional GA4 or GTM analytics, and attribution tracking.
- * Version: 3.5.10
+ * Version: 3.5.11
  * Author: Andy Jones
  * Author URI: https://onlyjonesy.com.au
  * License: GPL v2 or later
@@ -20,7 +20,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('CLUBWORX_INTEGRATION_VERSION', '3.5.10');
+define('CLUBWORX_INTEGRATION_VERSION', '3.5.11');
 define('CLUBWORX_INTEGRATION_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('CLUBWORX_INTEGRATION_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('CLUBWORX_INTEGRATION_PLUGIN_FILE', __FILE__);
@@ -976,6 +976,45 @@ class Clubworx_Integration {
 
         $css .= $rule(' .form-group label') . ' {' . "\n";
         $css .= '    color: var(--clubworx-label-text-color) !important;' . "\n";
+        $css .= '}' . "\n";
+
+        // Multi-step choice cards / week strip follow the same Form Design tokens.
+        $css .= $rule(' .clubworx-choice-card') . ",\n" . $rule(' .clubworx-day-choice') . ' {' . "\n";
+        $css .= '    border-color: var(--clubworx-field-border-color) !important;' . "\n";
+        $css .= '    background-color: var(--clubworx-field-bg-color) !important;' . "\n";
+        $css .= '    color: var(--clubworx-field-text-color) !important;' . "\n";
+        $css .= '    border-radius: var(--clubworx-border-radius) !important;' . "\n";
+        $css .= '}' . "\n";
+
+        $css .= $rule(' .clubworx-choice-card:hover') . ",\n" . $rule(' .clubworx-day-choice:hover:not(:disabled)') . ' {' . "\n";
+        $css .= '    border-color: var(--clubworx-field-focus-color) !important;' . "\n";
+        $css .= '}' . "\n";
+
+        $css .= $rule(' .clubworx-choice-card.is-selected') . ",\n" . $rule(' .clubworx-day-choice.is-selected') . ",\n" . $rule(' .clubworx-choice-card.is-locked') . ' {' . "\n";
+        $css .= '    border-color: var(--clubworx-field-focus-color) !important;' . "\n";
+        $css .= '    box-shadow: inset 0 0 0 1px var(--clubworx-field-focus-color) !important;' . "\n";
+        $css .= '}' . "\n";
+
+        $css .= $rule(' .clubworx-step-progress__item.is-active .clubworx-step-progress__num') . ' {' . "\n";
+        $css .= '    border-color: var(--clubworx-field-focus-color) !important;' . "\n";
+        $css .= '    background: var(--clubworx-field-focus-color) !important;' . "\n";
+        $css .= '}' . "\n";
+
+        $css .= $rule(' .clubworx-review-summary') . ' {' . "\n";
+        $css .= '    border-color: var(--clubworx-field-border-color) !important;' . "\n";
+        $css .= '    background-color: var(--clubworx-section-bg-color) !important;' . "\n";
+        $css .= '    border-radius: var(--clubworx-border-radius) !important;' . "\n";
+        $css .= '}' . "\n";
+
+        $css .= $rule(' .clubworx-book-step h3') . ",\n" . $rule(' .clubworx-choice-block__title') . ' {' . "\n";
+        $css .= '    color: var(--clubworx-section-heading-color) !important;' . "\n";
+        $css .= '}' . "\n";
+
+        $css .= $rule(' .clubworx-back-btn') . ' {' . "\n";
+        $css .= '    background: var(--clubworx-secondary-button-bg) !important;' . "\n";
+        $css .= '    border-color: var(--clubworx-field-border-color) !important;' . "\n";
+        $css .= '    border-radius: var(--clubworx-border-radius) !important;' . "\n";
+        $css .= '    color: var(--clubworx-field-text-color) !important;' . "\n";
         $css .= '}' . "\n";
 
         if ($theme_integration) {

@@ -730,3 +730,378 @@ input.error:focus, select.error:focus, textarea.error:focus {
 .clubworx-contact-thanks p {
     margin: 0;
 }
+
+/* -------------------------------------------------------------------------
+   Multi-step trial booking (Class → Details → Review)
+   ------------------------------------------------------------------------- */
+
+.clubworx-booking-wrapper .clubworx-steps-card {
+    width: 100%;
+}
+
+.clubworx-step-progress {
+    margin: 0 0 1.5rem;
+}
+
+.clubworx-step-progress__list {
+    list-style: none;
+    display: flex;
+    gap: 0.5rem;
+    padding: 0;
+    margin: 0;
+}
+
+.clubworx-step-progress__item {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    color: var(--text-secondary);
+    opacity: 0.7;
+}
+
+.clubworx-step-progress__item.is-active,
+.clubworx-step-progress__item.is-complete {
+    opacity: 1;
+    color: var(--text-primary);
+}
+
+.clubworx-step-progress__num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 9999px;
+    border: 2px solid var(--clubworx-field-border-color, var(--border-color));
+    font-size: 0.8125rem;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.clubworx-step-progress__item.is-active .clubworx-step-progress__num {
+    border-color: var(--clubworx-field-focus-color, var(--accent-color));
+    background: var(--clubworx-field-focus-color, var(--accent-color));
+    color: #fff;
+}
+
+.clubworx-step-progress__item.is-complete .clubworx-step-progress__num {
+    border-color: var(--success-color);
+    background: var(--success-color);
+    color: #fff;
+}
+
+.clubworx-step-progress__label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.clubworx-book-step h3 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--clubworx-section-heading-color, var(--text-primary));
+    margin: 0 0 0.35rem;
+}
+
+.clubworx-step-lead {
+    color: var(--clubworx-label-text-color, var(--text-secondary));
+    font-size: 0.9375rem;
+    margin: 0 0 1.25rem;
+}
+
+.clubworx-choice-block {
+    margin: 0 0 1.35rem;
+}
+
+.clubworx-choice-block__title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0 0 0.75rem;
+    color: var(--clubworx-section-heading-color, var(--text-primary));
+}
+
+.clubworx-choice-block__title span:first-child {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 9999px;
+    background: var(--clubworx-section-bg-color, var(--bg-tertiary));
+    border: 1px solid var(--clubworx-field-border-color, var(--border-color));
+    font-size: 0.75rem;
+}
+
+.clubworx-choice-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    gap: 0.75rem;
+}
+
+.clubworx-choice-card,
+.clubworx-day-choice {
+    appearance: none;
+    -webkit-appearance: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+    width: 100%;
+    text-align: left;
+    padding: 0.9rem 1rem;
+    border: 2px solid var(--clubworx-field-border-color, var(--border-color));
+    border-radius: var(--clubworx-border-radius, 0.85rem);
+    background: var(--clubworx-field-bg-color, var(--bg-primary));
+    color: var(--clubworx-field-text-color, var(--text-primary));
+    cursor: pointer;
+    transition: border-color var(--transition-fast), background-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.clubworx-choice-card strong,
+.clubworx-day-choice strong {
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.clubworx-choice-card small,
+.clubworx-day-choice small {
+    color: var(--clubworx-label-text-color, var(--text-secondary));
+    font-size: 0.75rem;
+    line-height: 1.35;
+}
+
+.clubworx-choice-card:hover,
+.clubworx-day-choice:hover:not(:disabled) {
+    border-color: var(--clubworx-field-focus-color, var(--accent-color));
+}
+
+.clubworx-choice-card.is-selected,
+.clubworx-day-choice.is-selected,
+.clubworx-choice-card.is-locked {
+    border-color: var(--clubworx-field-focus-color, var(--accent-color));
+    background: color-mix(in srgb, var(--clubworx-field-focus-color, var(--accent-color)) 8%, var(--clubworx-field-bg-color, var(--bg-primary)));
+    box-shadow: inset 0 0 0 1px var(--clubworx-field-focus-color, var(--accent-color));
+}
+
+.clubworx-choice-card.is-locked {
+    cursor: default;
+}
+
+.clubworx-choice-card:focus-visible,
+.clubworx-day-choice:focus-visible,
+.clubworx-week-nav__btn:focus-visible {
+    outline: 2px solid var(--clubworx-field-focus-color, var(--accent-color));
+    outline-offset: 2px;
+}
+
+.clubworx-day-choice {
+    align-items: center;
+    text-align: center;
+    padding: 0.7rem 0.4rem;
+    min-height: 5.5rem;
+}
+
+.clubworx-day-choice__weekday {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.clubworx-day-choice__num {
+    font-size: 1.15rem;
+    line-height: 1.2;
+}
+
+.clubworx-day-choice:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    background: var(--clubworx-section-bg-color, var(--bg-tertiary));
+}
+
+.clubworx-week-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin: 0 0 0.75rem;
+}
+
+.clubworx-week-nav__label {
+    margin: 0;
+    font-weight: 600;
+    font-size: 0.9375rem;
+    text-align: center;
+}
+
+.clubworx-week-nav__btn {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 9999px;
+    border: 2px solid var(--clubworx-field-border-color, var(--border-color));
+    background: var(--clubworx-field-bg-color, var(--bg-primary));
+    color: var(--clubworx-field-text-color, var(--text-primary));
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.clubworx-week-nav__btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.clubworx-week-strip {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.4rem;
+    margin: 0 0 1rem;
+}
+
+.clubworx-session-list {
+    margin: 0 0 1rem;
+}
+
+.clubworx-session-list__heading {
+    margin: 0 0 0.65rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.clubworx-session-list__options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 0.65rem;
+}
+
+.clubworx-hint {
+    margin: 0.25rem 0 0;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+}
+
+.clubworx-step-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+}
+
+.clubworx-step-actions--split {
+    justify-content: space-between;
+}
+
+.clubworx-step-actions .btn-secondary,
+.clubworx-back-btn {
+    appearance: none;
+    -webkit-appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.85rem 1.25rem;
+    border-radius: var(--clubworx-border-radius, var(--button-radius));
+    border: 2px solid var(--clubworx-field-border-color, var(--border-color));
+    background: var(--clubworx-secondary-button-bg, transparent);
+    color: var(--clubworx-field-text-color, var(--text-primary));
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.clubworx-review-summary {
+    margin: 0 0 1.25rem;
+    padding: 1rem 1.15rem;
+    border: 2px solid var(--clubworx-field-border-color, var(--border-color));
+    border-radius: var(--clubworx-border-radius, 1rem);
+    background: var(--clubworx-section-bg-color, var(--bg-tertiary));
+}
+
+.clubworx-review-summary > div {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr;
+    gap: 0.5rem 1rem;
+    padding: 0.55rem 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--border-color) 70%, transparent);
+}
+
+.clubworx-review-summary > div[hidden] {
+    display: none !important;
+}
+
+.clubworx-review-summary > div:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.clubworx-review-summary > div:first-child {
+    padding-top: 0;
+}
+
+.clubworx-review-summary dt {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.clubworx-review-summary dd {
+    margin: 0;
+    font-size: 0.975rem;
+    color: var(--text-primary);
+    white-space: pre-line;
+}
+
+.clubworx-sync-fields {
+    display: none !important;
+}
+
+.clubworx-booking-wrapper .form-status {
+    margin: 0 0 0.85rem;
+}
+
+@media (max-width: 640px) {
+    .clubworx-step-progress__label {
+        font-size: 0.75rem;
+    }
+
+    .clubworx-week-strip {
+        gap: 0.3rem;
+    }
+
+    .clubworx-day-choice {
+        padding: 0.55rem 0.2rem;
+        min-height: 5rem;
+    }
+
+    .clubworx-day-choice__num {
+        font-size: 1rem;
+    }
+
+    .clubworx-day-choice__avail {
+        font-size: 0.65rem;
+    }
+
+    .clubworx-review-summary > div {
+        grid-template-columns: 1fr;
+        gap: 0.2rem;
+    }
+
+    .clubworx-step-actions--split {
+        flex-direction: column-reverse;
+    }
+
+    .clubworx-step-actions--split .submit-btn,
+    .clubworx-step-actions--split .clubworx-back-btn {
+        width: 100%;
+    }
+}
