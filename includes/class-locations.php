@@ -303,6 +303,62 @@ class Clubworx_Locations {
     }
 
     /**
+     * Whether a location row has ClubWorx API credentials of its own.
+     *
+     * @param array<string,mixed>|null $loc
+     * @return bool
+     */
+    public static function location_has_api_credentials($loc) {
+        return is_array($loc) && !empty($loc['api_url']) && !empty($loc['api_key']);
+    }
+
+    /**
+     * Fill missing API credentials from the default location.
+     *
+     * Display-only gym rows (e.g. Surry Hills without its own API key) can still
+     * pull schedules and book via the site default ClubWorx account.
+     *
+     * @param array<string,mixed>|null $loc
+     * @param string                   $slug Location slug for $loc.
+     * @return array<string,mixed>|null
+     */
+    public static function with_inherited_api_credentials($loc, $slug = '') {
+        if (!is_array($loc)) {
+            return $loc;
+        }
+        if (self::location_has_api_credentials($loc)) {
+            return $loc;
+        }
+
+        $slug = sanitize_key((string) $slug);
+        $default_slug = self::get_default_slug();
+        if ($default_slug === '' || $default_slug === $slug) {
+            return $loc;
+        }
+
+        $donor = self::get($default_slug);
+        if (!self::location_has_api_credentials($donor)) {
+            return $loc;
+        }
+
+        $merged = $loc;
+        $merged['api_url'] = $donor['api_url'];
+        $merged['api_key'] = $donor['api_key'];
+        if (empty($merged['website_domain']) && !empty($donor['website_domain'])) {
+            $merged['website_domain'] = $donor['website_domain'];
+        }
+        if (empty($merged['timetable']['timezone']) && !empty($donor['timetable']['timezone'])) {
+            if (!isset($merged['timetable']) || !is_array($merged['timetable'])) {
+                $merged['timetable'] = array();
+            }
+            $merged['timetable']['timezone'] = $donor['timetable']['timezone'];
+        }
+        $merged['_api_credentials_inherited_from'] = $default_slug;
+
+        return $merged;
+    }
+
+    /**
      * Read account/locations slug from REST request (query, then JSON body).
      *
      * @return string|null Slug or null if not specified (caller uses default).
@@ -337,7 +393,8 @@ class Clubworx_Locations {
                 array('status' => 400)
             );
         }
-        if (empty($loc['api_url']) || empty($loc['api_key'])) {
+        $loc = self::with_inherited_api_credentials($loc, $slug);
+        if (!self::location_has_api_credentials($loc)) {
             return new WP_Error(
                 'clubworx_not_configured',
                 __('ClubWorx API is not configured for this location.', 'clubworx-integration'),
