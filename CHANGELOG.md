@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Gyms on the multi-location booking form that have a label but no ClubWorx API key (for example Surry Hills on the She Fights Back site) now inherit credentials from the default location, so She Fights Back dates and free-trial booking work instead of showing “no free trial class available”.
+- Multi-location gym cards no longer split words mid-label on narrow phones (e.g. “Northern Beaches” wrapping as “Norther / n / Beaches”). Labels wrap at spaces instead.
 
 ## [3.5.19] - 2026-12-09
 
