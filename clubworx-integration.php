@@ -583,6 +583,36 @@ class Clubworx_Integration {
     }
 
     /**
+     * Normalize shortcode program="" to a schedule key: adults|teens|kids|women.
+     *
+     * @param string $raw
+     * @return string Empty string when unset/invalid.
+     */
+    private function normalize_booking_program_attr($raw) {
+        $value = strtolower(trim((string) $raw));
+        if ($value === '') {
+            return '';
+        }
+        $value = str_replace(array('_', ' '), '-', $value);
+        $aliases = array(
+            'adults' => 'adults',
+            'adult' => 'adults',
+            'teens' => 'teens',
+            'teen' => 'teens',
+            'kids' => 'kids',
+            'kid' => 'kids',
+            'children' => 'kids',
+            'women' => 'women',
+            'woman' => 'women',
+            'sfb' => 'women',
+            'she-fights-back' => 'women',
+            'shefightsback' => 'women',
+            'womens' => 'women',
+        );
+        return isset($aliases[$value]) ? $aliases[$value] : '';
+    }
+
+    /**
      * Master booking form — all locations (or account list) with a location dropdown.
      *
      * @param array<string,string>|string $atts
@@ -608,6 +638,7 @@ class Clubworx_Integration {
             'show_header' => 'false',
             'account' => '',
             'master' => 'false',
+            'program' => '',
         ), $atts, 'clubworx_trial_booking');
 
         global $post;
@@ -630,16 +661,22 @@ class Clubworx_Integration {
         }
 
         $clubworx_all_locations = Clubworx_Locations::all();
+        $clubworx_locked_program = $this->normalize_booking_program_attr(isset($atts['program']) ? $atts['program'] : '');
 
         // Ensure assets load even when the shortcode is inside a page builder block
         // (has_shortcode() only scans post_content, missing builder meta).
         $this->enqueue_booking_assets();
 
+        $form_mode = array();
         if ($clubworx_master_form) {
-            wp_localize_script('clubworx-booking-script', 'clubworxBookingFormMode', array(
-                'masterForm' => true,
-                'locationChoices' => $clubworx_location_choices,
-            ));
+            $form_mode['masterForm'] = true;
+            $form_mode['locationChoices'] = $clubworx_location_choices;
+        }
+        if ($clubworx_locked_program !== '') {
+            $form_mode['lockedProgram'] = $clubworx_locked_program;
+        }
+        if (!empty($form_mode)) {
+            wp_localize_script('clubworx-booking-script', 'clubworxBookingFormMode', $form_mode);
         }
 
         // Start output buffering

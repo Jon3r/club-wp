@@ -857,6 +857,12 @@ input.error:focus, select.error:focus, textarea.error:focus {
     margin: 0 0 0.35rem;
 }
 
+/* goToStep() focuses the step heading for a11y; suppress the browser focus ring. */
+.clubworx-book-step h3:focus,
+.clubworx-book-step h3:focus-visible {
+    outline: none;
+}
+
 .clubworx-step-lead {
     color: var(--clubworx-label-text-color, var(--text-secondary));
     font-size: 0.9375rem;
@@ -911,8 +917,46 @@ input.error:focus, select.error:focus, textarea.error:focus {
 
 .clubworx-choice-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.clubworx-choice-grid--programs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 720px) {
+    .clubworx-choice-grid--programs {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .clubworx-choice-grid--locations {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.clubworx-choice-card.is-locked {
+    cursor: default;
+    pointer-events: none;
+}
+
+.clubworx-details-section .form-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.clubworx-details-section .form-group {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.clubworx-details-section .form-group input,
+.clubworx-details-section .form-group select,
+.clubworx-details-section .form-group textarea {
+    max-width: 100%;
+    box-sizing: border-box;
 }
 
 .clubworx-choice-card,
@@ -924,6 +968,8 @@ input.error:focus, select.error:focus, textarea.error:focus {
     align-items: flex-start;
     gap: 0.2rem;
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
     text-align: left;
     padding: 0.9rem 1rem;
     border: 2px solid var(--clubworx-field-border-color, var(--border-color));
@@ -931,6 +977,7 @@ input.error:focus, select.error:focus, textarea.error:focus {
     background: var(--clubworx-field-bg-color, var(--bg-primary));
     color: var(--clubworx-field-text-color, var(--text-primary));
     cursor: pointer;
+    overflow: hidden;
     transition: border-color var(--transition-fast), background-color var(--transition-fast), transform var(--transition-fast);
 }
 
@@ -938,6 +985,8 @@ input.error:focus, select.error:focus, textarea.error:focus {
 .clubworx-day-choice strong {
     font-size: 0.95rem;
     font-weight: 700;
+    max-width: 100%;
+    overflow-wrap: anywhere;
 }
 
 .clubworx-choice-card small,
@@ -945,6 +994,9 @@ input.error:focus, select.error:focus, textarea.error:focus {
     color: var(--clubworx-label-text-color, var(--text-secondary));
     font-size: 0.75rem;
     line-height: 1.35;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .clubworx-choice-card:hover,
@@ -1091,12 +1143,18 @@ input.error:focus, select.error:focus, textarea.error:focus {
 .clubworx-step-actions {
     display: flex;
     justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
     gap: 0.75rem;
-    margin-top: 0.5rem;
+    margin-top: 1rem;
 }
 
 .clubworx-step-actions--split {
     justify-content: space-between;
+}
+
+.clubworx-step-actions .submit-btn {
+    margin: 0;
 }
 
 .clubworx-step-actions .btn-secondary,
@@ -1190,6 +1248,11 @@ input.error:focus, select.error:focus, textarea.error:focus {
         font-size: 0.65rem;
     }
 
+    .clubworx-details-section .form-row {
+        grid-template-columns: 1fr;
+        gap: 0.5rem;
+    }
+
     .clubworx-review-summary > div {
         grid-template-columns: 1fr;
         gap: 0.2rem;
@@ -1197,6 +1260,7 @@ input.error:focus, select.error:focus, textarea.error:focus {
 
     .clubworx-step-actions--split {
         flex-direction: column-reverse;
+        align-items: stretch;
     }
 
     .clubworx-step-actions--split .submit-btn,

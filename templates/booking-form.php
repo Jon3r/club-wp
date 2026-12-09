@@ -22,6 +22,9 @@ if (!isset($clubworx_location_choices)) {
 if (!isset($clubworx_all_locations)) {
     $clubworx_all_locations = Clubworx_Locations::all();
 }
+if (!isset($clubworx_locked_program)) {
+    $clubworx_locked_program = '';
+}
 
 $settings = get_option('clubworx_integration_settings', array());
 $submit_text = isset($settings['form_submit_button_text']) && $settings['form_submit_button_text'] !== ''
@@ -34,9 +37,33 @@ if (!$clubworx_master_form && $clubworx_location_slug !== '') {
         ? $clubworx_all_locations[$clubworx_location_slug]['label']
         : $clubworx_location_slug;
 }
+
+$program_catalog = array(
+    'adults' => array(
+        'label' => __('Adults', 'clubworx-integration'),
+        'detail' => __('Beginner-friendly', 'clubworx-integration'),
+    ),
+    'teens' => array(
+        'label' => __('Teens', 'clubworx-integration'),
+        'detail' => __('Check the session age group', 'clubworx-integration'),
+    ),
+    'kids' => array(
+        'label' => __('Kids', 'clubworx-integration'),
+        'detail' => __('Choose the matching age group', 'clubworx-integration'),
+    ),
+    'women' => array(
+        'label' => __('She Fights Back', 'clubworx-integration'),
+        'detail' => __('Women-only training', 'clubworx-integration'),
+    ),
+);
+$locked_program_meta = ($clubworx_locked_program !== '' && isset($program_catalog[$clubworx_locked_program]))
+    ? $program_catalog[$clubworx_locked_program]
+    : null;
+$has_location_step = $clubworx_master_form || $locked_location_label !== '';
+$program_step_num = $has_location_step ? '2' : '1';
 ?>
 
-<div class="clubworx-booking-wrapper<?php echo $clubworx_master_form ? ' clubworx-booking-wrapper--master' : ' clubworx-booking-wrapper--single'; ?>" data-account="<?php echo esc_attr($clubworx_location_slug); ?>"<?php echo $clubworx_master_form ? ' data-master-form="true"' : ''; ?><?php echo $locked_location_label !== '' ? ' data-location-label="' . esc_attr($locked_location_label) . '"' : ''; ?>>
+<div class="clubworx-booking-wrapper<?php echo $clubworx_master_form ? ' clubworx-booking-wrapper--master' : ' clubworx-booking-wrapper--single'; ?><?php echo $locked_program_meta ? ' clubworx-booking-wrapper--locked-program' : ''; ?>" data-account="<?php echo esc_attr($clubworx_location_slug); ?>"<?php echo $clubworx_master_form ? ' data-master-form="true"' : ''; ?><?php echo $locked_location_label !== '' ? ' data-location-label="' . esc_attr($locked_location_label) . '"' : ''; ?><?php echo $clubworx_locked_program !== '' ? ' data-program="' . esc_attr($clubworx_locked_program) . '"' : ''; ?>>
     <div class="main-layout">
         <main class="main-content">
             <div class="booking-card clubworx-steps-card">
@@ -78,10 +105,10 @@ if (!$clubworx_master_form && $clubworx_location_slug !== '') {
                         <?php endif; ?>
                         <select id="programInfo" name="programInfo" tabindex="-1">
                             <option value=""></option>
-                            <option value="adults"><?php _e('Adults', 'clubworx-integration'); ?></option>
-                            <option value="teens"><?php _e('Teens', 'clubworx-integration'); ?></option>
-                            <option value="kids"><?php _e('Kids', 'clubworx-integration'); ?></option>
-                            <option value="women"><?php _e('She Fights Back', 'clubworx-integration'); ?></option>
+                            <?php foreach ($program_catalog as $program_key => $program_meta) : ?>
+                                <?php if ($locked_program_meta && $program_key !== $clubworx_locked_program) { continue; } ?>
+                                <option value="<?php echo esc_attr($program_key); ?>"<?php selected($clubworx_locked_program, $program_key); ?>><?php echo esc_html($program_meta['label']); ?></option>
+                            <?php endforeach; ?>
                         </select>
                         <select id="ageGroup" name="ageGroup" tabindex="-1">
                             <option value=""></option>
@@ -130,35 +157,35 @@ if (!$clubworx_master_form && $clubworx_location_slug !== '') {
                         </div>
                         <?php endif; ?>
 
-                        <div class="clubworx-choice-block" data-choice-block="program" hidden>
-                            <h4 class="clubworx-choice-block__title"><span><?php echo $clubworx_master_form || $locked_location_label !== '' ? '2' : '1'; ?></span> <?php _e('Programme', 'clubworx-integration'); ?></h4>
-                            <div class="clubworx-choice-grid clubworx-choice-grid--programs" id="clubworxProgramCards" role="listbox" aria-label="<?php esc_attr_e('Programme', 'clubworx-integration'); ?>">
-                                <button type="button" class="clubworx-choice-card" role="option" data-program="adults" aria-selected="false">
-                                    <strong><?php _e('Adults', 'clubworx-integration'); ?></strong>
-                                    <small><?php _e('Beginner-friendly', 'clubworx-integration'); ?></small>
-                                </button>
-                                <button type="button" class="clubworx-choice-card" role="option" data-program="teens" aria-selected="false">
-                                    <strong><?php _e('Teens', 'clubworx-integration'); ?></strong>
-                                    <small><?php _e('Check the session age group', 'clubworx-integration'); ?></small>
-                                </button>
-                                <button type="button" class="clubworx-choice-card" role="option" data-program="kids" aria-selected="false">
-                                    <strong><?php _e('Kids', 'clubworx-integration'); ?></strong>
-                                    <small><?php _e('Choose the matching age group', 'clubworx-integration'); ?></small>
-                                </button>
-                                <button type="button" class="clubworx-choice-card" role="option" data-program="women" aria-selected="false">
-                                    <strong><?php _e('She Fights Back', 'clubworx-integration'); ?></strong>
-                                    <small><?php _e('Women-only training', 'clubworx-integration'); ?></small>
-                                </button>
+                        <?php if ($locked_program_meta) : ?>
+                        <div class="clubworx-choice-block clubworx-choice-block--locked" data-choice-block="program">
+                            <h4 class="clubworx-choice-block__title"><span><?php echo esc_html($program_step_num); ?></span> <?php _e('Programme', 'clubworx-integration'); ?></h4>
+                            <div class="clubworx-choice-card is-selected is-locked" aria-current="true" data-program="<?php echo esc_attr($clubworx_locked_program); ?>">
+                                <strong><?php echo esc_html($locked_program_meta['label']); ?></strong>
+                                <small><?php echo esc_html($locked_program_meta['detail']); ?></small>
                             </div>
                         </div>
+                        <?php else : ?>
+                        <div class="clubworx-choice-block" data-choice-block="program" hidden>
+                            <h4 class="clubworx-choice-block__title"><span><?php echo esc_html($program_step_num); ?></span> <?php _e('Programme', 'clubworx-integration'); ?></h4>
+                            <div class="clubworx-choice-grid clubworx-choice-grid--programs" id="clubworxProgramCards" role="listbox" aria-label="<?php esc_attr_e('Programme', 'clubworx-integration'); ?>">
+                                <?php foreach ($program_catalog as $program_key => $program_meta) : ?>
+                                <button type="button" class="clubworx-choice-card" role="option" data-program="<?php echo esc_attr($program_key); ?>" aria-selected="false">
+                                    <strong><?php echo esc_html($program_meta['label']); ?></strong>
+                                    <small><?php echo esc_html($program_meta['detail']); ?></small>
+                                </button>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                        <?php endif; ?>
 
                         <div class="clubworx-choice-block" data-choice-block="age" id="clubworxAgeBlock" hidden>
-                            <h4 class="clubworx-choice-block__title" id="clubworxAgeHeading"><span>3</span> <span id="ageGroupLabel"><?php _e('Age group', 'clubworx-integration'); ?></span></h4>
+                            <h4 class="clubworx-choice-block__title" id="clubworxAgeHeading"><span id="clubworxAgeStepNum"><?php echo $has_location_step ? '3' : '2'; ?></span> <span id="ageGroupLabel"><?php _e('Age group', 'clubworx-integration'); ?></span></h4>
                             <div class="clubworx-choice-grid" id="clubworxAgeCards" role="listbox" aria-label="<?php esc_attr_e('Age group', 'clubworx-integration'); ?>"></div>
                         </div>
 
                         <div class="clubworx-choice-block" data-choice-block="date" id="clubworxDateBlock" hidden>
-                            <h4 class="clubworx-choice-block__title"><span id="clubworxDateStepNum">3</span> <?php _e('Choose a date', 'clubworx-integration'); ?></h4>
+                            <h4 class="clubworx-choice-block__title"><span id="clubworxDateStepNum"><?php echo $has_location_step ? '3' : '2'; ?></span> <?php _e('Choose a date', 'clubworx-integration'); ?></h4>
                             <div class="clubworx-week-nav">
                                 <button type="button" class="clubworx-week-nav__btn" data-week-delta="-1" aria-label="<?php esc_attr_e('Previous week', 'clubworx-integration'); ?>">‹</button>
                                 <p class="clubworx-week-nav__label" id="clubworxWeekLabel"></p>

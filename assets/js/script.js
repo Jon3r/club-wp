@@ -319,6 +319,7 @@ class TrialClassBookingManager {
             programCards: document.getElementById('clubworxProgramCards'),
             ageBlock: document.getElementById('clubworxAgeBlock'),
             ageCards: document.getElementById('clubworxAgeCards'),
+            ageStepNum: document.getElementById('clubworxAgeStepNum'),
             dateBlock: document.getElementById('clubworxDateBlock'),
             dateStepNum: document.getElementById('clubworxDateStepNum'),
             weekStrip: document.getElementById('clubworxWeekStrip'),
@@ -496,11 +497,48 @@ class TrialClassBookingManager {
         if (this.getAccountSlug()) {
             this.showProgramBlock();
             this.syncLocationCardSelection();
+            this.applyLockedProgram();
         } else {
             this.hideProgramCascade();
         }
         this.updateStep1NextState();
         this.updateChoiceBlockFocus();
+    }
+
+    getLockedProgram() {
+        const mode = typeof clubworxBookingFormMode !== 'undefined' ? clubworxBookingFormMode : {};
+        if (mode.lockedProgram && String(mode.lockedProgram).trim()) {
+            return String(mode.lockedProgram).trim();
+        }
+        const wrap = this.elements.wrapper;
+        const ds = wrap ? wrap.getAttribute('data-program') : '';
+        return ds && String(ds).trim() ? String(ds).trim() : '';
+    }
+
+    applyLockedProgram() {
+        const locked = this.getLockedProgram();
+        if (!locked || !this.elements.programInfo) {
+            return;
+        }
+        // Wait until a location/schedule is ready (master form picks gym first).
+        if (!this.getAccountSlug() || !this.scheduleLoaded) {
+            return;
+        }
+        if (this.elements.programInfo.value !== locked) {
+            this.elements.programInfo.value = locked;
+        }
+        // Locked programme is already visible in the template; kick the schedule cascade.
+        this.handleProgramInfoChange();
+        this.updateChoiceBlockFocus();
+    }
+
+    hasLocationStep() {
+        return this.isMasterForm() || !!(this.elements.wrapper && this.elements.wrapper.getAttribute('data-location-label'));
+    }
+
+    classStepBaseNumber() {
+        // Gym (optional) → Programme → Age (optional) → Date
+        return this.hasLocationStep() ? 2 : 1;
     }
 
     setChoiceSelected(container, selected) {
@@ -548,6 +586,7 @@ class TrialClassBookingManager {
     }
 
     showAgeBlock() {
+        this.updateAgeStepNumber();
         this.revealChoiceBlock(this.elements.ageBlock);
     }
 
@@ -578,14 +617,26 @@ class TrialClassBookingManager {
         this.selectedDateKey = '';
     }
 
+    programNeedsAgeStep(program) {
+        return program === 'kids' || program === 'teens';
+    }
+
+    updateAgeStepNumber() {
+        if (!this.elements.ageStepNum) {
+            return;
+        }
+        // Programme is classStepBaseNumber(); age is the next visible sub-step.
+        this.elements.ageStepNum.textContent = String(this.classStepBaseNumber() + 1);
+    }
+
     updateDateStepNumber() {
         if (!this.elements.dateStepNum) {
             return;
         }
         const program = this.elements.programInfo ? this.elements.programInfo.value : '';
-        const needsAge = program === 'kids' || program === 'teens';
-        const hasLocationStep = this.isMasterForm() || !!(this.elements.wrapper && this.elements.wrapper.getAttribute('data-location-label'));
-        let num = hasLocationStep ? 3 : 2;
+        const needsAge = this.programNeedsAgeStep(program);
+        // After programme (+ age when shown).
+        let num = this.classStepBaseNumber() + 1;
         if (needsAge) {
             num += 1;
         }
@@ -2081,6 +2132,7 @@ class TrialClassBookingManager {
             this.showProgramBlock();
             this.hideAgeBlock();
             this.hideDateBlock();
+            this.applyLockedProgram();
             this.updateStep1NextState();
         } catch (error) {
             console.error('❌ Failed to load schedule for location:', error);
@@ -2089,11 +2141,16 @@ class TrialClassBookingManager {
     }
 
     resetBookingFields() {
+        const locked = this.getLockedProgram();
         const fields = ['programInfo', 'ageGroup', 'day', 'class'];
         fields.forEach((fieldName) => {
             const el = this.elements[fieldName];
             if (el) {
-                el.value = '';
+                if (fieldName === 'programInfo' && locked) {
+                    el.value = locked;
+                } else {
+                    el.value = '';
+                }
             }
             this.clearFieldError(fieldName);
         });
@@ -2111,7 +2168,7 @@ class TrialClassBookingManager {
 
         this.weekOffset = 0;
         this.selectedDateKey = '';
-        if (this.elements.programCards) {
+        if (this.elements.programCards && !locked) {
             this.setChoiceSelected(this.elements.programCards, null);
         }
         this.hideAgeBlock();
