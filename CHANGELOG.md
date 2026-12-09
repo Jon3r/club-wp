@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.5.12] - 2026-12-09
+
+### Added
+
+- Trial booking shortcode can lock a programme with `program="women"` (also `adults`, `teens`, `kids`, and aliases such as `sfb` / `she-fights-back`). The form shows only that programme and continues into the date/session cascade.
+
+### Changed
+
+- Clearer multi-step booking UI: active progress step is filled with the Form Design accent, days that have classes fill with that accent, the current Class-step block is highlighted, and steps / choice blocks fade when advancing.
+- Programme cards use a fixed 2-column / 4-column grid so labels no longer overflow or overlap on narrow layouts. Details step headings no longer show a browser focus ring; form rows and Back / Continue actions stay aligned on small widths.
+
 ## [3.5.11] - 2026-12-09
 
 ### Changed
