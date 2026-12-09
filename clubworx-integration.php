@@ -3,7 +3,7 @@
  * Plugin Name: Clubworx Integration
  * Plugin URI: https://wordpress.org/plugins/clubworx-integration
  * Description: Trial class booking with ClubWorx API, optional GA4 or GTM analytics, and attribution tracking.
- * Version: 3.5.12
+ * Version: 3.5.13
  * Author: Andy Jones
  * Author URI: https://onlyjonesy.com.au
  * License: GPL v2 or later
@@ -20,7 +20,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('CLUBWORX_INTEGRATION_VERSION', '3.5.12');
+define('CLUBWORX_INTEGRATION_VERSION', '3.5.13');
 define('CLUBWORX_INTEGRATION_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('CLUBWORX_INTEGRATION_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('CLUBWORX_INTEGRATION_PLUGIN_FILE', __FILE__);
@@ -1028,13 +1028,30 @@ class Clubworx_Integration {
         $css .= '    border-radius: var(--clubworx-border-radius) !important;' . "\n";
         $css .= '}' . "\n";
 
-        $css .= $rule(' .clubworx-choice-card:hover') . ",\n" . $rule(' .clubworx-day-choice.has-classes:hover') . ' {' . "\n";
+        $css .= $rule(' .clubworx-choice-card:hover') . ' {' . "\n";
         $css .= '    border-color: var(--clubworx-field-focus-color) !important;' . "\n";
+        $css .= '    background: color-mix(in srgb, var(--clubworx-field-focus-color) 22%, var(--clubworx-field-bg-color)) !important;' . "\n";
+        $css .= '}' . "\n";
+
+        $css .= $rule(' .clubworx-day-choice.has-classes:hover') . ' {' . "\n";
+        $css .= '    border-color: var(--clubworx-field-focus-color) !important;' . "\n";
+        $css .= '    background: var(--clubworx-field-focus-color) !important;' . "\n";
         $css .= '}' . "\n";
 
         $css .= $rule(' .clubworx-choice-card.is-selected') . ",\n" . $rule(' .clubworx-choice-card.is-locked') . ' {' . "\n";
         $css .= '    border-color: var(--clubworx-field-focus-color) !important;' . "\n";
-        $css .= '    box-shadow: inset 0 0 0 1px var(--clubworx-field-focus-color) !important;' . "\n";
+        $css .= '    background: var(--clubworx-field-focus-color) !important;' . "\n";
+        $css .= '    color: var(--clubworx-primary-button-text) !important;' . "\n";
+        $css .= '    box-shadow: 0 0 0 1px color-mix(in srgb, var(--clubworx-field-focus-color) 40%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--clubworx-primary-button-text) 35%, transparent) !important;' . "\n";
+        $css .= '}' . "\n";
+
+        $css .= $rule(' .clubworx-choice-card.is-selected strong') . ",\n" . $rule(' .clubworx-choice-card.is-locked strong') . ",\n" . $rule(' .clubworx-choice-card.is-selected small') . ",\n" . $rule(' .clubworx-choice-card.is-locked small') . ' {' . "\n";
+        $css .= '    color: var(--clubworx-primary-button-text) !important;' . "\n";
+        $css .= '}' . "\n";
+
+        $css .= $rule(' .clubworx-choice-card.is-selected:hover') . ",\n" . $rule(' .clubworx-choice-card.is-locked:hover') . ' {' . "\n";
+        $css .= '    background: var(--clubworx-field-focus-color) !important;' . "\n";
+        $css .= '    border-color: var(--clubworx-field-focus-color) !important;' . "\n";
         $css .= '}' . "\n";
 
         $css .= $rule(' .clubworx-day-choice.has-classes') . ' {' . "\n";
