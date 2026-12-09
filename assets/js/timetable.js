@@ -286,7 +286,12 @@
         if (emptyNote) {
           emptyNote.hidden = !!any;
         }
+        col.classList.toggle("is-filtered-out", !any);
       });
+
+      if (typeof root._clubworxRefreshDayNav === "function") {
+        root._clubworxRefreshDayNav();
+      }
     }
 
     function syncButtons() {
@@ -335,6 +340,153 @@
     applyFilterState();
   }
 
+  function markToday(root, cfg) {
+    var clock;
+    try {
+      clock = getVenueClock(new Date(), cfg.timezone);
+    } catch (e) {
+      return null;
+    }
+    var todaySlug = clock.daySlug;
+
+    eachNode(root.querySelectorAll(".clubworx-timetable-day"), function (col) {
+      var isToday = (col.getAttribute("data-day") || "") === todaySlug;
+      col.classList.toggle("is-today", isToday);
+      var title = col.querySelector(".clubworx-timetable-day-title");
+      if (!title) {
+        return;
+      }
+      var badge = title.querySelector(".clubworx-timetable-day-badge");
+      if (isToday) {
+        if (!badge) {
+          badge = document.createElement("span");
+          badge.className = "clubworx-timetable-day-badge";
+          badge.textContent = "Today";
+          title.appendChild(badge);
+        }
+      } else if (badge) {
+        badge.parentNode.removeChild(badge);
+      }
+    });
+
+    eachNode(root.querySelectorAll(".clubworx-timetable-day-nav__btn"), function (btn) {
+      btn.classList.toggle("is-today", (btn.getAttribute("data-day") || "") === todaySlug);
+    });
+
+    return todaySlug;
+  }
+
+  function setupDayNav(root, cfg, preferredDay) {
+    var nav = root.querySelector(".clubworx-timetable-day-nav");
+    if (!nav) {
+      return;
+    }
+
+    var buttons = nav.querySelectorAll(".clubworx-timetable-day-nav__btn");
+    if (!buttons.length) {
+      return;
+    }
+
+    var activeDay = preferredDay || buttons[0].getAttribute("data-day") || "";
+    var mq = window.matchMedia ? window.matchMedia("(max-width: 768px)") : null;
+
+    function visibleDayButtons() {
+      var list = [];
+      eachNode(buttons, function (btn) {
+        var day = btn.getAttribute("data-day") || "";
+        var col = root.querySelector('.clubworx-timetable-day[data-day="' + day + '"]');
+        var hidden = col && col.classList.contains("is-filtered-out");
+        btn.hidden = !!hidden;
+        if (!hidden) {
+          list.push(btn);
+        }
+      });
+      return list;
+    }
+
+    function setActiveDay(daySlug, scrollBtn) {
+      activeDay = daySlug;
+      var mobile = mq ? mq.matches : false;
+      root.classList.toggle("has-day-focus", mobile);
+
+      eachNode(root.querySelectorAll(".clubworx-timetable-day"), function (col) {
+        var match = (col.getAttribute("data-day") || "") === daySlug;
+        col.classList.toggle("is-day-active", match);
+      });
+
+      eachNode(buttons, function (btn) {
+        var match = (btn.getAttribute("data-day") || "") === daySlug;
+        btn.classList.toggle("is-active", match);
+        btn.setAttribute("aria-selected", match ? "true" : "false");
+        if (match && scrollBtn && btn.scrollIntoView) {
+          try {
+            btn.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+          } catch (err) {
+            btn.scrollIntoView();
+          }
+        }
+      });
+    }
+
+    function refreshDayNav() {
+      var visible = visibleDayButtons();
+      if (!visible.length) {
+        root.classList.remove("has-day-focus");
+        return;
+      }
+      var stillVisible = false;
+      for (var i = 0; i < visible.length; i++) {
+        if ((visible[i].getAttribute("data-day") || "") === activeDay) {
+          stillVisible = true;
+          break;
+        }
+      }
+      if (!stillVisible) {
+        activeDay = visible[0].getAttribute("data-day") || activeDay;
+      }
+      setActiveDay(activeDay, false);
+    }
+
+    root._clubworxRefreshDayNav = refreshDayNav;
+
+    nav.addEventListener("click", function (e) {
+      var el = e.target;
+      while (el && el !== nav) {
+        if (el.classList && el.classList.contains("clubworx-timetable-day-nav__btn")) {
+          break;
+        }
+        el = el.parentNode;
+      }
+      if (!el || el === nav || el.hidden) {
+        return;
+      }
+      setActiveDay(el.getAttribute("data-day") || "", true);
+    });
+
+    if (mq) {
+      var onMq = function () {
+        refreshDayNav();
+      };
+      if (typeof mq.addEventListener === "function") {
+        mq.addEventListener("change", onMq);
+      } else if (typeof mq.addListener === "function") {
+        mq.addListener(onMq);
+      }
+    }
+
+    // Prefer today when it exists in this timetable; otherwise first day.
+    var hasPreferred = false;
+    eachNode(buttons, function (btn) {
+      if ((btn.getAttribute("data-day") || "") === preferredDay) {
+        hasPreferred = true;
+      }
+    });
+    if (!hasPreferred) {
+      activeDay = buttons[0].getAttribute("data-day") || "";
+    }
+    refreshDayNav();
+  }
+
   function tick(root, cfg) {
     if (!cfg.showNowBanner) {
       return;
@@ -367,16 +519,20 @@
       classesByDay: classesByDay,
     };
 
+    var todaySlug = markToday(root, runtimeCfg);
+    setupDayNav(root, runtimeCfg, todaySlug);
     setupFilters(root, runtimeCfg);
 
     if (runtimeCfg.showNowBanner) {
       tick(root, runtimeCfg);
       setInterval(function () {
         tick(root, runtimeCfg);
+        markToday(root, runtimeCfg);
       }, 45000);
       document.addEventListener("visibilitychange", function () {
         if (!document.hidden) {
           tick(root, runtimeCfg);
+          markToday(root, runtimeCfg);
         }
       });
     }

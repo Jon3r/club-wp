@@ -3624,175 +3624,30 @@ class Clubworx_REST_API {
         // Enqueue the timetable CSS with version number to prevent caching
         wp_enqueue_style('clubworx-timetable-style', plugin_dir_url(__FILE__) . '../assets/css/timetable.css', array(), filemtime(plugin_dir_path(__FILE__) . '../assets/css/timetable.css'));
         
-        // Add inline styles to force light mode (highest priority)
+        // Theme isolation: keep timetable on admin colour tokens without hardcoding whites.
         $inline_css = '
             .clubworx-timetable, .clubworx-timetable * {
-                color-scheme: light !important;
+                color-scheme: light;
             }
             .clubworx-timetable {
-                background: var(--clubworx-tt-surface, #ffffff) !important;
-                color: var(--clubworx-tt-text, #333333) !important;
-            }
-            .clubworx-timetable-content {
-                background: var(--clubworx-tt-surface, #ffffff) !important;
-            }
-            .clubworx-timetable-day {
-                background: var(--clubworx-tt-surface, #ffffff) !important;
-                color: var(--clubworx-tt-text, #333333) !important;
-                border-color: var(--clubworx-tt-border, #e1e8ed) !important;
+                background: var(--clubworx-tt-surface, #ffffff);
+                color: var(--clubworx-tt-text, #333333);
             }
             .clubworx-timetable-day::before {
                 content: none !important;
                 display: none !important;
-                background: none !important;
-                height: 0 !important;
             }
-            .clubworx-timetable-title, .clubworx-timetable-day-title {
-                color: var(--clubworx-tt-title, #2c3e50) !important;
-                border-color: var(--clubworx-tt-border, #e1e8ed) !important;
+            .clubworx-timetable-filter.is-active,
+            .clubworx-timetable-day-nav__btn.is-active {
+                background: var(--clubworx-tt-accent, #ffbe00);
+                border-color: var(--clubworx-tt-accent, #ffbe00);
+                color: var(--clubworx-tt-on-accent, #1a1a1a);
             }
-            .clubworx-timetable-class {
-                background: var(--clubworx-tt-class-card-bg, #f8f9fa) !important;
-                color: var(--clubworx-tt-class-card-text, #34495e) !important;
-            }
-            .clubworx-timetable-class-name {
-                color: var(--clubworx-tt-class-card-text, #34495e) !important;
-            }
-            .clubworx-timetable-time {
-                background: rgba(255, 255, 255, 0.8) !important;
-                color: #2c3e50 !important;
-            }
-            .clubworx-timetable-category {
-                background: rgba(255, 255, 255, 0.9) !important;
-                color: #7f8c8d !important;
-            }
-            .clubworx-timetable-now-banner {
-                background: var(--clubworx-tt-primary, #1914a6) !important;
-                color: #f8f9fa !important;
-            }
-            .clubworx-timetable-now-detail {
-                color: #ffffff !important;
-            }
-            .clubworx-timetable-now-label {
-                color: var(--clubworx-tt-accent, #ffbe00) !important;
-            }
-            .clubworx-timetable-filter {
-                background: #ffffff !important;
-                color: #34495e !important;
-                border-color: #dce4ec !important;
-            }
-            .clubworx-timetable-filter.is-active {
-                background: var(--clubworx-tt-primary, #1914a6) !important;
-                color: #f8f9fa !important;
-                border-color: var(--clubworx-tt-primary, #1914a6) !important;
-            }
-            .clubworx-timetable-class--highlight {
-                box-shadow: 0 0 0 2px var(--clubworx-tt-accent, #ffbe00) !important;
+            .clubworx-timetable-day-nav__btn[hidden] {
+                display: none !important;
             }
         ';
         wp_add_inline_style('clubworx-timetable-style', $inline_css);
-        
-        // Enqueue a script handle for inline script
-        wp_enqueue_script('clubworx-timetable-light-mode', '', array(), '1.0.0', true);
-        
-        // Add JavaScript to force light mode after page load
-        $inline_js = "
-        (function() {
-            function forceTimetableLightMode() {
-                const timetables = document.querySelectorAll('.clubworx-timetable');
-                timetables.forEach(function(timetable) {
-                    // Remove any dark mode classes
-                    timetable.classList.remove('dark-mode', 'dark', 'theme-dark');
-                    timetable.removeAttribute('data-theme');
-                    
-                    // Force inline styles
-                    timetable.style.setProperty('background', '#ffffff', 'important');
-                    timetable.style.setProperty('color', '#333', 'important');
-                    timetable.style.setProperty('color-scheme', 'light', 'important');
-                    
-                    // Force styles on all child elements
-                    const allElements = timetable.querySelectorAll('*');
-                    allElements.forEach(function(el) {
-                        el.style.setProperty('color-scheme', 'light', 'important');
-                    });
-                    
-                    // Specific elements
-                    const content = timetable.querySelector('.clubworx-timetable-content');
-                    if (content) {
-                        content.style.setProperty('background', '#ffffff', 'important');
-                    }
-                    
-                    const days = timetable.querySelectorAll('.clubworx-timetable-day');
-                    days.forEach(function(day) {
-                        day.style.setProperty('background', 'var(--clubworx-tt-surface, #ffffff)', 'important');
-                        day.style.setProperty('color', 'var(--clubworx-tt-text, #333333)', 'important');
-                        day.style.setProperty('border-color', 'var(--clubworx-tt-border, #e1e8ed)', 'important');
-                    });
-                    
-                    const classes = timetable.querySelectorAll('.clubworx-timetable-class');
-                    classes.forEach(function(cls) {
-                        cls.style.setProperty('background', 'var(--clubworx-tt-class-card-bg, #f8f9fa)', 'important');
-                        cls.style.setProperty('color', 'var(--clubworx-tt-class-card-text, #34495e)', 'important');
-                    });
-                    
-                    const titles = timetable.querySelectorAll('.clubworx-timetable-title, .clubworx-timetable-day-title');
-                    titles.forEach(function(title) {
-                        title.style.setProperty('color', 'var(--clubworx-tt-title, #2c3e50)', 'important');
-                        title.style.setProperty('border-color', 'var(--clubworx-tt-border, #e1e8ed)', 'important');
-                    });
-                    
-                    const times = timetable.querySelectorAll('.clubworx-timetable-time');
-                    times.forEach(function(time) {
-                        time.style.setProperty('background', 'rgba(255, 255, 255, 0.8)', 'important');
-                        time.style.setProperty('color', '#2c3e50', 'important');
-                    });
-                    
-                    const names = timetable.querySelectorAll('.clubworx-timetable-class-name');
-                    names.forEach(function(name) {
-                        name.style.setProperty('color', '#34495e', 'important');
-                    });
-                    
-                    const categories = timetable.querySelectorAll('.clubworx-timetable-category');
-                    categories.forEach(function(cat) {
-                        cat.style.setProperty('background', 'rgba(255, 255, 255, 0.9)', 'important');
-                        cat.style.setProperty('color', '#7f8c8d', 'important');
-                    });
-                });
-            }
-            
-            // Run immediately
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', forceTimetableLightMode);
-            } else {
-                forceTimetableLightMode();
-            }
-            
-            // Also run after a short delay to catch dynamically loaded content
-            setTimeout(forceTimetableLightMode, 100);
-            setTimeout(forceTimetableLightMode, 500);
-            
-            // Watch for new timetable elements added dynamically
-            const observer = new MutationObserver(function(mutations) {
-                mutations.forEach(function(mutation) {
-                    mutation.addedNodes.forEach(function(node) {
-                        if (node.nodeType === 1) {
-                            if (node.classList && node.classList.contains('clubworx-timetable')) {
-                                forceTimetableLightMode();
-                            } else if (node.querySelector && node.querySelector('.clubworx-timetable')) {
-                                forceTimetableLightMode();
-                            }
-                        }
-                    });
-                });
-            });
-            
-            observer.observe(document.body, {
-                childList: true,
-                subtree: true
-            });
-        })();
-        ";
-        wp_add_inline_script('clubworx-timetable-light-mode', $inline_js);
         
         $timetable_js_path = $plugin_dir . 'assets/js/timetable.js';
         if (file_exists($timetable_js_path)) {
@@ -3971,8 +3826,26 @@ class Clubworx_REST_API {
             'showNowBanner' => !empty($opts['show_now_banner']),
         );
         
+        $day_short = array(
+            'monday' => __('Mon', 'clubworx-integration'),
+            'tuesday' => __('Tue', 'clubworx-integration'),
+            'wednesday' => __('Wed', 'clubworx-integration'),
+            'thursday' => __('Thu', 'clubworx-integration'),
+            'friday' => __('Fri', 'clubworx-integration'),
+            'saturday' => __('Sat', 'clubworx-integration'),
+            'sunday' => __('Sun', 'clubworx-integration'),
+        );
+
+        $days_with_classes = array();
+        foreach ($days as $day_key) {
+            $day_rows = $this->get_day_classes($schedule, $day_key, $atts);
+            if (!empty($day_rows)) {
+                $days_with_classes[$day_key] = $day_rows;
+            }
+        }
+
         ?>
-        <div id="<?php echo esc_attr($opts['instance_id']); ?>" class="clubworx-timetable clubworx-timetable-<?php echo esc_attr($atts['layout']); ?>" style="--clubworx-tt-primary: <?php echo esc_attr($tt_primary); ?>; --clubworx-tt-accent: <?php echo esc_attr($tt_accent); ?>; --clubworx-tt-text: <?php echo esc_attr($tt_text); ?>; --clubworx-tt-surface: <?php echo esc_attr($tt_surface); ?>; --clubworx-tt-title: <?php echo esc_attr($tt_title); ?>; --clubworx-tt-border: <?php echo esc_attr($tt_border); ?>; --clubworx-tt-class-card-bg: <?php echo esc_attr($tt_class_card_bg); ?>; --clubworx-tt-class-card-text: <?php echo esc_attr($tt_class_card_text); ?>; background: var(--clubworx-tt-surface) !important; color: var(--clubworx-tt-text) !important; color-scheme: light !important;">
+        <div id="<?php echo esc_attr($opts['instance_id']); ?>" class="clubworx-timetable clubworx-timetable-<?php echo esc_attr($atts['layout']); ?>" style="--clubworx-tt-primary: <?php echo esc_attr($tt_primary); ?>; --clubworx-tt-accent: <?php echo esc_attr($tt_accent); ?>; --clubworx-tt-text: <?php echo esc_attr($tt_text); ?>; --clubworx-tt-surface: <?php echo esc_attr($tt_surface); ?>; --clubworx-tt-title: <?php echo esc_attr($tt_title); ?>; --clubworx-tt-border: <?php echo esc_attr($tt_border); ?>; --clubworx-tt-class-card-bg: <?php echo esc_attr($tt_class_card_bg); ?>; --clubworx-tt-class-card-text: <?php echo esc_attr($tt_class_card_text); ?>; --clubworx-tt-on-accent: #1a1a1a; background: var(--clubworx-tt-surface); color: var(--clubworx-tt-text); color-scheme: light;">
             <script type="application/json" class="clubworx-timetable-config"><?php echo wp_json_encode($client_config); ?></script>
             <div class="clubworx-timetable-header">
                 <?php if ($atts['show_title'] === 'true' && !empty($atts['title'])): ?>
@@ -3987,6 +3860,23 @@ class Clubworx_REST_API {
                         </div>
                     </div>
                 <?php endif; ?>
+
+                <?php if (!empty($days_with_classes)): ?>
+                    <div class="clubworx-timetable-day-nav" role="tablist" aria-label="<?php echo esc_attr__('Choose a day', 'clubworx-integration'); ?>">
+                        <?php foreach ($days_with_classes as $day_key => $unused_rows): ?>
+                            <button
+                                type="button"
+                                class="clubworx-timetable-day-nav__btn"
+                                role="tab"
+                                data-day="<?php echo esc_attr($day_key); ?>"
+                                aria-selected="false"
+                            >
+                                <strong><?php echo esc_html(isset($day_short[$day_key]) ? $day_short[$day_key] : $dayNames[$day_key]); ?></strong>
+                                <small><?php echo esc_html($dayNames[$day_key]); ?></small>
+                            </button>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
                 
                 <?php if (!empty($opts['show_filters']) && !empty($filter_categories)): ?>
                     <div class="clubworx-timetable-filters" role="toolbar" aria-label="<?php echo esc_attr(__('Filter by class type', 'clubworx-integration')); ?>">
@@ -3999,13 +3889,11 @@ class Clubworx_REST_API {
             </div>
             
             <div class="clubworx-timetable-content">
-                <?php foreach ($days as $day): ?>
-                    <?php
-                    $dayClasses = $this->get_day_classes($schedule, $day, $atts);
-                    if (!empty($dayClasses)):
-                    ?>
-                        <div class="clubworx-timetable-day">
-                            <h4 class="clubworx-timetable-day-title"><?php echo esc_html($dayNames[$day]); ?></h4>
+                <?php foreach ($days_with_classes as $day => $dayClasses): ?>
+                        <div class="clubworx-timetable-day" data-day="<?php echo esc_attr($day); ?>">
+                            <h4 class="clubworx-timetable-day-title">
+                                <span><?php echo esc_html($dayNames[$day]); ?></span>
+                            </h4>
                             <div class="clubworx-timetable-classes">
                                 <?php foreach ($dayClasses as $class): ?>
                                     <div class="clubworx-timetable-class <?php echo esc_attr($class['category_class']); ?>"
@@ -4026,7 +3914,6 @@ class Clubworx_REST_API {
                                 <p class="clubworx-timetable-day-empty" hidden><?php esc_html_e('No classes match this filter.', 'clubworx-integration'); ?></p>
                             <?php endif; ?>
                         </div>
-                    <?php endif; ?>
                 <?php endforeach; ?>
             </div>
         </div>
