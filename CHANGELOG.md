@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.5.19] - 2026-12-09
+
+### Fixed
+
+- Programme-locked booking shortcodes such as `[clubworx_trial_booking program="sfb"]` now offer every configured gym (same as the master form) instead of only the page’s default location. Pass a single `account="slug"` to keep one gym locked.
+
 ## [3.5.18] - 2026-12-09
 
 ### Fixed

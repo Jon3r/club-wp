@@ -3,7 +3,7 @@
  * Plugin Name: Clubworx Integration
  * Plugin URI: https://wordpress.org/plugins/clubworx-integration
  * Description: Trial class booking with ClubWorx API, optional GA4 or GTM analytics, and attribution tracking.
- * Version: 3.5.18
+ * Version: 3.5.19
  * Author: Andy Jones
  * Author URI: https://onlyjonesy.com.au
  * License: GPL v2 or later
@@ -20,7 +20,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('CLUBWORX_INTEGRATION_VERSION', '3.5.18');
+define('CLUBWORX_INTEGRATION_VERSION', '3.5.19');
 define('CLUBWORX_INTEGRATION_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('CLUBWORX_INTEGRATION_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('CLUBWORX_INTEGRATION_PLUGIN_FILE', __FILE__);
@@ -630,6 +630,35 @@ class Clubworx_Integration {
     }
 
     /**
+     * Whether the booking shortcode should offer multiple locations (gym picker).
+     *
+     * Program-locked pages such as She Fights Back (`program="sfb"`) default to
+     * every configured location unless a single `account="slug"` is set.
+     *
+     * @param string $account_attr Raw account shortcode attribute.
+     * @param bool   $master_attr  Parsed master= boolean.
+     * @param string $locked_program Normalized program lock, or ''.
+     * @return bool
+     */
+    private function booking_form_uses_master_locations($account_attr, $master_attr, $locked_program) {
+        if ($master_attr) {
+            return true;
+        }
+        $trimmed = strtolower(trim((string) $account_attr));
+        if ($trimmed === 'all') {
+            return true;
+        }
+        if ($trimmed !== '' && strpos($trimmed, ',') !== false) {
+            return true;
+        }
+        // [clubworx_trial_booking program="sfb"] → both gyms, not page-default only.
+        if ($locked_program !== '' && $trimmed === '') {
+            return true;
+        }
+        return false;
+    }
+
+    /**
      * Render booking form shortcode
      */
     public function render_booking_form($atts) {
@@ -644,8 +673,12 @@ class Clubworx_Integration {
         global $post;
         $post_id = is_a($post, 'WP_Post') ? (int) $post->ID : 0;
         $account_attr = isset($atts['account']) ? (string) $atts['account'] : '';
-        $clubworx_master_form = filter_var($atts['master'], FILTER_VALIDATE_BOOLEAN)
-            || strtolower(trim($account_attr)) === 'all';
+        $clubworx_locked_program = $this->normalize_booking_program_attr(isset($atts['program']) ? $atts['program'] : '');
+        $clubworx_master_form = $this->booking_form_uses_master_locations(
+            $account_attr,
+            filter_var($atts['master'], FILTER_VALIDATE_BOOLEAN),
+            $clubworx_locked_program
+        );
 
         if ($clubworx_master_form) {
             $clubworx_location_choices = Clubworx_Locations::filter_master_form_slugs(
@@ -661,7 +694,6 @@ class Clubworx_Integration {
         }
 
         $clubworx_all_locations = Clubworx_Locations::all();
-        $clubworx_locked_program = $this->normalize_booking_program_attr(isset($atts['program']) ? $atts['program'] : '');
 
         // Ensure assets load even when the shortcode is inside a page builder block
         // (has_shortcode() only scans post_content, missing builder meta).
