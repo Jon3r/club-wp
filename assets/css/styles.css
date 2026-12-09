@@ -1217,7 +1217,7 @@ input.error:focus, select.error:focus, textarea.error:focus {
     grid-template-columns: 6.5rem 1fr;
     gap: 0.5rem 1rem;
     padding: 0.55rem 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--border-color) 70%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--clubworx-field-border-color, var(--border-color)) 70%, transparent);
 }
 
 .clubworx-review-summary > div[hidden] {
@@ -1237,7 +1237,7 @@ input.error:focus, select.error:focus, textarea.error:focus {
     margin: 0;
     font-size: 0.8125rem;
     font-weight: 700;
-    color: var(--text-secondary);
+    color: var(--clubworx-label-text-color, var(--text-secondary));
     text-transform: uppercase;
     letter-spacing: 0.03em;
 }
@@ -1245,7 +1245,7 @@ input.error:focus, select.error:focus, textarea.error:focus {
 .clubworx-review-summary dd {
     margin: 0;
     font-size: 0.975rem;
-    color: var(--text-primary);
+    color: var(--clubworx-field-text-color, var(--text-primary));
     white-space: pre-line;
 }
 

@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.5.18] - 2026-12-09
+
+### Fixed
+
+- Review booking summary labels and values now use Form Design text colours, so they stay readable on dark themes instead of rendering as near-black on black.
+
 ## [3.5.17] - 2026-12-09
 
 ### Fixed
