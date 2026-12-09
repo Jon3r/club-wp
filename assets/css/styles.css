@@ -975,10 +975,16 @@ input.error:focus, select.error:focus, textarea.error:focus {
     border: 2px solid var(--clubworx-field-border-color, var(--border-color));
     border-radius: var(--clubworx-border-radius, 0.85rem);
     background: var(--clubworx-field-bg-color, var(--bg-primary));
+    background-clip: padding-box;
     color: var(--clubworx-field-text-color, var(--text-primary));
     cursor: pointer;
     overflow: hidden;
-    transition: border-color var(--transition-fast), background-color var(--transition-fast), transform var(--transition-fast);
+    transition:
+        border-color 0.22s ease,
+        background-color 0.22s ease,
+        color 0.22s ease,
+        box-shadow 0.22s ease,
+        transform 0.22s ease;
 }
 
 .clubworx-choice-card strong,
@@ -987,6 +993,7 @@ input.error:focus, select.error:focus, textarea.error:focus {
     font-weight: 700;
     max-width: 100%;
     overflow-wrap: anywhere;
+    transition: color 0.22s ease;
 }
 
 .clubworx-choice-card small,
@@ -997,22 +1004,73 @@ input.error:focus, select.error:focus, textarea.error:focus {
     max-width: 100%;
     overflow-wrap: anywhere;
     word-break: break-word;
+    transition: color 0.22s ease, opacity 0.22s ease;
 }
 
-.clubworx-choice-card:hover,
-.clubworx-day-choice:hover:not(:disabled) {
+.clubworx-choice-card:hover {
     border-color: var(--clubworx-field-focus-color, var(--accent-color));
+    background: color-mix(in srgb, var(--clubworx-field-focus-color, var(--accent-color)) 22%, var(--clubworx-field-bg-color, var(--bg-primary)));
+    transform: translateY(-1px);
+}
+
+.clubworx-day-choice:hover:not(:disabled):not(.has-classes) {
+    border-color: var(--clubworx-field-focus-color, var(--accent-color));
+    background: color-mix(in srgb, var(--clubworx-field-focus-color, var(--accent-color)) 22%, var(--clubworx-field-bg-color, var(--bg-primary)));
+    transform: translateY(-1px);
+}
+
+.clubworx-day-choice.has-classes:hover:not(:disabled) {
+    background: var(--clubworx-field-focus-color, var(--accent-color));
+    border-color: var(--clubworx-field-focus-color, var(--accent-color));
+    color: var(--clubworx-primary-button-text, #fff);
+    transform: translateY(-1px);
+    filter: brightness(1.06);
 }
 
 .clubworx-choice-card.is-selected,
 .clubworx-choice-card.is-locked {
     border-color: var(--clubworx-field-focus-color, var(--accent-color));
-    background: color-mix(in srgb, var(--clubworx-field-focus-color, var(--accent-color)) 18%, var(--clubworx-field-bg-color, var(--bg-primary)));
-    box-shadow: inset 0 0 0 1px var(--clubworx-field-focus-color, var(--accent-color));
+    background: var(--clubworx-field-focus-color, var(--accent-color));
+    color: var(--clubworx-primary-button-text, #fff);
+    box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--clubworx-field-focus-color, var(--accent-color)) 40%, transparent),
+        inset 0 0 0 1px color-mix(in srgb, var(--clubworx-primary-button-text, #fff) 35%, transparent);
+    transform: translateY(-1px);
+}
+
+.clubworx-choice-card.is-selected strong,
+.clubworx-choice-card.is-locked strong,
+.clubworx-choice-card.is-selected small,
+.clubworx-choice-card.is-locked small {
+    color: var(--clubworx-primary-button-text, #fff);
+}
+
+.clubworx-choice-card.is-selected:hover,
+.clubworx-choice-card.is-locked:hover {
+    background: var(--clubworx-field-focus-color, var(--accent-color));
+    border-color: var(--clubworx-field-focus-color, var(--accent-color));
 }
 
 .clubworx-choice-card.is-locked {
     cursor: default;
+    transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .clubworx-choice-card,
+    .clubworx-day-choice,
+    .clubworx-choice-card strong,
+    .clubworx-day-choice strong,
+    .clubworx-choice-card small,
+    .clubworx-day-choice small {
+        transition: none;
+    }
+
+    .clubworx-choice-card:hover,
+    .clubworx-day-choice:hover:not(:disabled),
+    .clubworx-choice-card.is-selected {
+        transform: none;
+    }
 }
 
 .clubworx-choice-card:focus-visible,
