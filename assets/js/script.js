@@ -7,6 +7,10 @@ class TrialClassBookingManager {
         // Form state management
         this.formData = {};
         this.isSubmitting = false;
+        this.currentStep = 1;
+        this.weekOffset = 0;
+        this.maxWeekOffset = 3;
+        this.selectedDateKey = '';
         
         // Base URL for API calls - use WordPress REST API
         this.baseUrl = typeof clubworxBookingSettings !== 'undefined' ? clubworxBookingSettings.restUrl : '/wp-json/clubworx/v1/';
@@ -18,8 +22,8 @@ class TrialClassBookingManager {
         // Age group options for different groups
         this.ageGroupOptions = {
             kids: [
-                { value: 'under6', text: '5-7 years' },
-                { value: 'over6', text: '8-12 years' }
+                { value: 'under6', text: '5–7 years' },
+                { value: 'over6', text: '8–12 years' }
             ],
             teens: [
                 { value: 'under13', text: 'Under 13 years' },
@@ -198,7 +202,7 @@ class TrialClassBookingManager {
             console.log('✅ Events bound successfully');
             
             if (this.scheduleLoaded) {
-                this.updateFormStatus('Ready');
+                this.updateFormStatus('', 'ready');
                 console.log('✅ Form status updated');
             }
         } catch (error) {
@@ -240,7 +244,7 @@ class TrialClassBookingManager {
             if (result.success && result.schedule) {
                 this.schedule = result.schedule;
                 this.scheduleLoaded = true;
-                this.updateFormStatus('Schedule loaded successfully', 'ready');
+                this.updateFormStatus('', 'ready');
                 console.log('✅ Schedule data loaded successfully');
                 console.log('📋 Available programs:', {
                     kids_under6_days: Object.keys((this.schedule.kids || {}).under6 || {}),
@@ -271,10 +275,11 @@ class TrialClassBookingManager {
     
     // Cache DOM elements for performance (pattern from performance-management.js:39-40)
     cacheElements() {
+        const wrapper = document.querySelector('.clubworx-booking-wrapper');
         this.elements = {
             form: document.getElementById('trialBookingForm'),
             formStatus: document.getElementById('formStatus'),
-            submitBtn: document.querySelector('.submit-btn'),
+            submitBtn: document.getElementById('clubworxConfirmSubmit') || document.querySelector('.submit-btn'),
             modal: document.getElementById('confirmationModal'),
             modalTitle: document.getElementById('confirmTitle'),
             modalMessage: document.getElementById('confirmMessage'),
@@ -302,9 +307,30 @@ class TrialClassBookingManager {
             dayContainer: document.getElementById('dayContainer'),
             classContainer: document.getElementById('classContainer'),
 
-            wrapper: document.querySelector('.clubworx-booking-wrapper'),
+            wrapper: wrapper,
             accountField: document.getElementById('clubworxAccountField'),
-            locationSelect: document.getElementById('clubworxLocationSelect')
+            locationSelect: document.getElementById('clubworxLocationSelect'),
+
+            // Multi-step UI
+            stepSections: wrapper ? Array.from(wrapper.querySelectorAll('[data-book-step]')) : [],
+            progressItems: wrapper ? Array.from(wrapper.querySelectorAll('[data-progress-step]')) : [],
+            locationCards: document.getElementById('clubworxLocationCards'),
+            programBlock: wrapper ? wrapper.querySelector('[data-choice-block="program"]') : null,
+            programCards: document.getElementById('clubworxProgramCards'),
+            ageBlock: document.getElementById('clubworxAgeBlock'),
+            ageCards: document.getElementById('clubworxAgeCards'),
+            dateBlock: document.getElementById('clubworxDateBlock'),
+            dateStepNum: document.getElementById('clubworxDateStepNum'),
+            weekStrip: document.getElementById('clubworxWeekStrip'),
+            weekLabel: document.getElementById('clubworxWeekLabel'),
+            sessionList: document.getElementById('clubworxSessionList'),
+            dateHint: document.getElementById('clubworxDateHint'),
+            step1Next: wrapper ? wrapper.querySelector('[data-book-step="1"] [data-next-step]') : null,
+            summaryClass: wrapper ? wrapper.querySelector('[data-summary-class]') : null,
+            summaryName: wrapper ? wrapper.querySelector('[data-summary-name]') : null,
+            summaryContact: wrapper ? wrapper.querySelector('[data-summary-contact]') : null,
+            summaryMessage: wrapper ? wrapper.querySelector('[data-summary-message]') : null,
+            summaryMessageRow: wrapper ? wrapper.querySelector('[data-summary-message-row]') : null
         };
     }
     
@@ -375,9 +401,642 @@ class TrialClassBookingManager {
         } else {
             console.error('❌ Day element not found');
         }
+
+        if (this.elements.class) {
+            this.elements.class.addEventListener('change', () => this.updateStep1NextState());
+        }
+
+        this.bindStepUiEvents();
+        this.initStepUi();
         
         // Keyboard shortcuts
         document.addEventListener('keydown', (e) => this.handleKeyboard(e));
+    }
+
+    bindStepUiEvents() {
+        const wrapper = this.elements.wrapper;
+        if (!wrapper) {
+            return;
+        }
+
+        if (this.elements.locationCards) {
+            this.elements.locationCards.addEventListener('click', (e) => {
+                const card = e.target.closest('[data-location]');
+                if (!card || !this.elements.locationSelect) {
+                    return;
+                }
+                const slug = card.getAttribute('data-location');
+                this.setChoiceSelected(this.elements.locationCards, card);
+                if (this.elements.locationSelect.value !== slug) {
+                    this.elements.locationSelect.value = slug;
+                    this.handleLocationChange();
+                }
+            });
+        }
+
+        if (this.elements.programCards) {
+            this.elements.programCards.addEventListener('click', (e) => {
+                const card = e.target.closest('[data-program]');
+                if (!card || !this.elements.programInfo) {
+                    return;
+                }
+                const program = card.getAttribute('data-program');
+                this.setChoiceSelected(this.elements.programCards, card);
+                if (this.elements.programInfo.value !== program) {
+                    this.elements.programInfo.value = program;
+                    this.handleProgramInfoChange();
+                }
+            });
+        }
+
+        if (this.elements.ageCards) {
+            this.elements.ageCards.addEventListener('click', (e) => {
+                const card = e.target.closest('[data-age]');
+                if (!card || !this.elements.ageGroup) {
+                    return;
+                }
+                const age = card.getAttribute('data-age');
+                this.setChoiceSelected(this.elements.ageCards, card);
+                if (this.elements.ageGroup.value !== age) {
+                    this.elements.ageGroup.value = age;
+                    this.handleAgeGroupChange();
+                }
+            });
+        }
+
+        wrapper.querySelectorAll('[data-week-delta]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const delta = Number(btn.getAttribute('data-week-delta')) || 0;
+                const next = this.weekOffset + delta;
+                if (next < 0 || next > this.maxWeekOffset) {
+                    return;
+                }
+                this.weekOffset = next;
+                this.renderWeekStrip();
+            });
+        });
+
+        wrapper.querySelectorAll('[data-next-step]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const next = Number(btn.getAttribute('data-next-step'));
+                this.handleNextStep(next);
+            });
+        });
+
+        wrapper.querySelectorAll('[data-back-step]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const back = Number(btn.getAttribute('data-back-step'));
+                this.goToStep(back);
+            });
+        });
+    }
+
+    initStepUi() {
+        this.goToStep(1, false);
+        if (this.getAccountSlug()) {
+            this.showProgramBlock();
+            this.syncLocationCardSelection();
+        } else {
+            this.hideProgramCascade();
+        }
+        this.updateStep1NextState();
+    }
+
+    setChoiceSelected(container, selected) {
+        if (!container) {
+            return;
+        }
+        container.querySelectorAll('.clubworx-choice-card, [role="option"]').forEach((el) => {
+            el.classList.remove('is-selected');
+            el.setAttribute('aria-selected', 'false');
+        });
+        if (selected) {
+            selected.classList.add('is-selected');
+            selected.setAttribute('aria-selected', 'true');
+        }
+    }
+
+    syncLocationCardSelection() {
+        const slug = this.getAccountSlug();
+        if (!this.elements.locationCards || !slug) {
+            return;
+        }
+        const card = this.elements.locationCards.querySelector(`[data-location="${slug}"]`);
+        if (card) {
+            this.setChoiceSelected(this.elements.locationCards, card);
+        }
+        if (this.elements.locationSelect && this.elements.locationSelect.value !== slug) {
+            this.elements.locationSelect.value = slug;
+        }
+    }
+
+    showProgramBlock() {
+        if (this.elements.programBlock) {
+            this.elements.programBlock.hidden = false;
+        }
+    }
+
+    hideProgramCascade() {
+        if (this.elements.programBlock && this.isMasterForm() && !this.getAccountSlug()) {
+            this.elements.programBlock.hidden = true;
+        }
+        this.hideAgeBlock();
+        this.hideDateBlock();
+        this.clearSessionList();
+        this.updateStep1NextState();
+    }
+
+    showAgeBlock() {
+        if (this.elements.ageBlock) {
+            this.elements.ageBlock.hidden = false;
+        }
+    }
+
+    hideAgeBlock() {
+        if (this.elements.ageBlock) {
+            this.elements.ageBlock.hidden = true;
+        }
+        if (this.elements.ageCards) {
+            this.elements.ageCards.innerHTML = '';
+        }
+    }
+
+    showDateBlock() {
+        if (this.elements.dateBlock) {
+            this.elements.dateBlock.hidden = false;
+        }
+        this.updateDateStepNumber();
+    }
+
+    hideDateBlock() {
+        if (this.elements.dateBlock) {
+            this.elements.dateBlock.hidden = true;
+        }
+        if (this.elements.weekStrip) {
+            this.elements.weekStrip.innerHTML = '';
+        }
+        this.clearSessionList();
+        this.selectedDateKey = '';
+    }
+
+    updateDateStepNumber() {
+        if (!this.elements.dateStepNum) {
+            return;
+        }
+        const program = this.elements.programInfo ? this.elements.programInfo.value : '';
+        const needsAge = program === 'kids' || program === 'teens';
+        const hasLocationStep = this.isMasterForm() || !!(this.elements.wrapper && this.elements.wrapper.getAttribute('data-location-label'));
+        let num = hasLocationStep ? 3 : 2;
+        if (needsAge) {
+            num += 1;
+        }
+        this.elements.dateStepNum.textContent = String(num);
+    }
+
+    clearSessionList() {
+        if (this.elements.sessionList) {
+            this.elements.sessionList.innerHTML = '';
+            this.elements.sessionList.hidden = true;
+        }
+    }
+
+    goToStep(step, focus = true) {
+        this.currentStep = step;
+        this.elements.stepSections.forEach((section) => {
+            const n = Number(section.getAttribute('data-book-step'));
+            section.hidden = n !== step;
+        });
+        this.elements.progressItems.forEach((item) => {
+            const n = Number(item.getAttribute('data-progress-step'));
+            item.classList.toggle('is-active', n === step);
+            item.classList.toggle('is-complete', n < step);
+            if (n === step) {
+                item.setAttribute('aria-current', 'step');
+            } else {
+                item.removeAttribute('aria-current');
+            }
+        });
+
+        if (step === 3) {
+            this.renderReviewSummary();
+        }
+
+        if (focus && this.elements.wrapper) {
+            const heading = this.elements.wrapper.querySelector(`[data-book-step="${step}"] h3`);
+            if (heading) {
+                heading.setAttribute('tabindex', '-1');
+                heading.focus({ preventScroll: true });
+            }
+            const reduce = this.prefersReducedMotion();
+            this.elements.wrapper.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+        }
+    }
+
+    handleNextStep(next) {
+        if (next === 2) {
+            if (!this.elements.class || !this.elements.class.value) {
+                this.updateFormStatus('Select a class time to continue', 'error');
+                return;
+            }
+            this.updateFormStatus('', 'ready');
+            this.goToStep(2);
+            return;
+        }
+        if (next === 3) {
+            const detailFields = ['firstName', 'lastName', 'email', 'phone'];
+            let ok = true;
+            detailFields.forEach((field) => {
+                if (!this.validateField(field)) {
+                    ok = false;
+                }
+            });
+            if (!ok) {
+                this.updateFormStatus('Please fix your details before reviewing', 'error');
+                return;
+            }
+            this.updateFormStatus('', 'ready');
+            this.renderReviewSummary();
+            this.goToStep(3);
+        }
+    }
+
+    updateStep1NextState() {
+        if (!this.elements.step1Next) {
+            return;
+        }
+        const ready = !!(this.elements.class && this.elements.class.value);
+        this.elements.step1Next.disabled = !ready;
+    }
+
+    renderAgeCards(group) {
+        if (!this.elements.ageCards) {
+            return;
+        }
+        this.elements.ageCards.innerHTML = '';
+        const options = this.ageGroupOptions[group] || [];
+        if (options.length <= 1) {
+            this.hideAgeBlock();
+            return;
+        }
+        this.showAgeBlock();
+        options.forEach((option) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'clubworx-choice-card';
+            btn.setAttribute('role', 'option');
+            btn.setAttribute('data-age', option.value);
+            btn.setAttribute('aria-selected', this.elements.ageGroup && this.elements.ageGroup.value === option.value ? 'true' : 'false');
+            if (this.elements.ageGroup && this.elements.ageGroup.value === option.value) {
+                btn.classList.add('is-selected');
+            }
+            const strong = document.createElement('strong');
+            strong.textContent = option.text;
+            btn.appendChild(strong);
+            this.elements.ageCards.appendChild(btn);
+        });
+    }
+
+    getSydneyToday() {
+        const parts = new Intl.DateTimeFormat('en-AU', {
+            timeZone: 'Australia/Sydney',
+            year: 'numeric',
+            month: 'numeric',
+            day: 'numeric'
+        }).formatToParts(new Date());
+        const value = (type) => Number(parts.find((part) => part.type === type).value);
+        return new Date(Date.UTC(value('year'), value('month') - 1, value('day'), 12));
+    }
+
+    dateKey(date) {
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+    }
+
+    addDays(date, days) {
+        return new Date(date.getTime() + days * 24 * 60 * 60 * 1000);
+    }
+
+    weekdayKeyFromDate(date) {
+        const keys = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+        return keys[date.getUTCDay()];
+    }
+
+    getAvailableWeekdayKeys() {
+        if (!this.elements.day) {
+            return [];
+        }
+        return Array.from(this.elements.day.options)
+            .map((opt) => String(opt.value || '').toLowerCase())
+            .filter(Boolean);
+    }
+
+    getClassesForWeekday(weekday) {
+        const group = this.elements.programInfo ? this.elements.programInfo.value : '';
+        const ageGroup = this.elements.ageGroup ? this.elements.ageGroup.value : '';
+        if (!group || !weekday) {
+            return [];
+        }
+        let availableClasses = [];
+        if (group === 'kids') {
+            availableClasses = this.filterKidsClassesByBracket(this.getKidsClassesForDay(weekday), ageGroup);
+        } else if (group === 'teens') {
+            availableClasses = this.getTeensClassesForDay(ageGroup, weekday);
+        } else if (group === 'adults') {
+            availableClasses = this.getAdultClassesForDay(weekday);
+        } else if (group === 'women') {
+            availableClasses = this.getWomenClassesForDay(weekday);
+        }
+        return [...new Set(availableClasses)].sort(this.compareClassTimes);
+    }
+
+    renderWeekStrip() {
+        if (!this.elements.weekStrip || !this.elements.weekLabel) {
+            return;
+        }
+
+        this.elements.weekStrip.innerHTML = '';
+        this.clearSessionList();
+        this.selectedDateKey = '';
+        if (this.elements.class) {
+            this.elements.class.value = '';
+        }
+        this.updateStep1NextState();
+
+        const availableWeekdays = this.getAvailableWeekdayKeys();
+        if (!this.getAccountSlug() || !this.elements.programInfo || !this.elements.programInfo.value) {
+            this.hideDateBlock();
+            if (this.elements.dateHint) {
+                this.elements.dateHint.hidden = false;
+                this.elements.dateHint.textContent = 'Select a gym and programme to see dates over the next four weeks.';
+            }
+            return;
+        }
+
+        this.showDateBlock();
+        if (!availableWeekdays.length) {
+            if (this.elements.dateHint) {
+                this.elements.dateHint.hidden = false;
+                this.elements.dateHint.textContent = this.formatNoClassesMessage(
+                    this.elements.programInfo.value,
+                    this.elements.ageGroup ? this.elements.ageGroup.value : null,
+                    null
+                );
+            }
+            return;
+        }
+
+        if (this.elements.dateHint) {
+            this.elements.dateHint.hidden = true;
+        }
+
+        const today = this.getSydneyToday();
+        const firstMonday = this.addDays(today, -((today.getUTCDay() + 6) % 7));
+        const weekStart = this.addDays(firstMonday, this.weekOffset * 7);
+        const weekEnd = this.addDays(weekStart, 6);
+        const weekFmt = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+        const shortDay = new Intl.DateTimeFormat('en-AU', { weekday: 'short', timeZone: 'UTC' });
+        const fullDate = new Intl.DateTimeFormat('en-AU', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+            timeZone: 'UTC'
+        });
+
+        this.elements.weekLabel.textContent = `${weekFmt.format(weekStart)} – ${weekFmt.format(weekEnd)}`;
+        const prevBtn = this.elements.wrapper.querySelector('[data-week-delta="-1"]');
+        const nextBtn = this.elements.wrapper.querySelector('[data-week-delta="1"]');
+        if (prevBtn) {
+            prevBtn.disabled = this.weekOffset === 0;
+        }
+        if (nextBtn) {
+            nextBtn.disabled = this.weekOffset >= this.maxWeekOffset;
+        }
+
+        let firstAvailable = null;
+        for (let i = 0; i < 7; i += 1) {
+            const date = this.addDays(weekStart, i);
+            const key = this.dateKey(date);
+            const weekday = this.weekdayKeyFromDate(date);
+            const sessions = availableWeekdays.includes(weekday) ? this.getClassesForWeekday(weekday) : [];
+            const isPast = key < this.dateKey(today);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'clubworx-day-choice';
+            btn.setAttribute('role', 'option');
+            btn.setAttribute('data-date', key);
+            btn.setAttribute('data-weekday', weekday);
+            btn.disabled = isPast || sessions.length === 0;
+
+            const weekdayEl = document.createElement('span');
+            weekdayEl.className = 'clubworx-day-choice__weekday';
+            weekdayEl.textContent = shortDay.format(date);
+            const numberEl = document.createElement('strong');
+            numberEl.className = 'clubworx-day-choice__num';
+            numberEl.textContent = String(date.getUTCDate());
+            const availEl = document.createElement('small');
+            availEl.className = 'clubworx-day-choice__avail';
+            if (isPast) {
+                availEl.textContent = 'Past';
+            } else if (!sessions.length) {
+                availEl.textContent = 'No trial';
+            } else if (sessions.length === 1) {
+                availEl.textContent = '1 class';
+            } else {
+                availEl.textContent = `${sessions.length} classes`;
+            }
+            btn.setAttribute('aria-label', `${fullDate.format(date)}. ${availEl.textContent}.`);
+            btn.append(weekdayEl, numberEl, availEl);
+            btn.addEventListener('click', () => this.chooseDate(date, weekday, sessions, btn));
+            this.elements.weekStrip.appendChild(btn);
+
+            if (!firstAvailable && !btn.disabled) {
+                firstAvailable = { date, weekday, sessions, button: btn };
+            }
+        }
+
+        if (firstAvailable) {
+            this.chooseDate(firstAvailable.date, firstAvailable.weekday, firstAvailable.sessions, firstAvailable.button);
+        } else if (this.elements.dateHint) {
+            this.elements.dateHint.hidden = false;
+            this.elements.dateHint.textContent = 'No trial classes this week. Try another week using the arrows above.';
+        }
+    }
+
+    chooseDate(date, weekday, sessions, button) {
+        this.selectedDateKey = this.dateKey(date);
+        if (this.elements.weekStrip) {
+            this.elements.weekStrip.querySelectorAll('.clubworx-day-choice').forEach((el) => {
+                el.classList.toggle('is-selected', el === button);
+                el.setAttribute('aria-selected', el === button ? 'true' : 'false');
+            });
+        }
+
+        if (this.elements.day && this.elements.day.value !== weekday) {
+            this.elements.day.value = weekday;
+            this.handleDayChange();
+        } else {
+            this.renderSessionList(date, sessions);
+        }
+
+        // handleDayChange rebuilds class options; re-render sessions from current options
+        const liveSessions = this.getClassesForWeekday(weekday);
+        this.renderSessionList(date, liveSessions.length ? liveSessions : sessions);
+    }
+
+    renderSessionList(date, sessions) {
+        if (!this.elements.sessionList) {
+            return;
+        }
+        this.elements.sessionList.innerHTML = '';
+        if (!sessions || !sessions.length) {
+            this.elements.sessionList.hidden = true;
+            if (this.elements.class) {
+                this.elements.class.value = '';
+            }
+            this.updateStep1NextState();
+            return;
+        }
+
+        this.elements.sessionList.hidden = false;
+        const fullDate = new Intl.DateTimeFormat('en-AU', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            timeZone: 'UTC'
+        });
+        const heading = document.createElement('p');
+        heading.className = 'clubworx-session-list__heading';
+        heading.textContent = sessions.length === 1
+            ? `Class time on ${fullDate.format(date)}`
+            : `Choose a time on ${fullDate.format(date)}`;
+        this.elements.sessionList.appendChild(heading);
+
+        const list = document.createElement('div');
+        list.className = 'clubworx-session-list__options';
+        sessions.forEach((className) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'clubworx-choice-card clubworx-session-card';
+            btn.setAttribute('data-class', className);
+            const strong = document.createElement('strong');
+            strong.textContent = className;
+            btn.appendChild(strong);
+            btn.addEventListener('click', () => this.chooseSession(className, btn));
+            list.appendChild(btn);
+        });
+        this.elements.sessionList.appendChild(list);
+
+        if (sessions.length === 1) {
+            this.chooseSession(sessions[0], list.firstElementChild);
+        } else if (this.elements.class && this.elements.class.value) {
+            const selectedClass = this.elements.class.value;
+            const match = Array.from(list.querySelectorAll('[data-class]')).find(
+                (el) => el.getAttribute('data-class') === selectedClass
+            );
+            if (match) {
+                this.chooseSession(selectedClass, match);
+            } else {
+                this.elements.class.value = '';
+                this.updateStep1NextState();
+            }
+        } else {
+            this.updateStep1NextState();
+        }
+    }
+
+    chooseSession(className, button) {
+        if (this.elements.sessionList) {
+            this.elements.sessionList.querySelectorAll('.clubworx-session-card').forEach((el) => {
+                el.classList.toggle('is-selected', el === button);
+                el.setAttribute('aria-selected', el === button ? 'true' : 'false');
+            });
+        }
+        if (this.elements.class) {
+            this.elements.class.value = className;
+        }
+        this.updateStep1NextState();
+    }
+
+    renderReviewSummary() {
+        const locationLabel = this.getSelectedLocationLabel();
+        const programLabel = this.getSelectedProgramLabel();
+        const className = this.elements.class ? this.elements.class.value : '';
+        const day = this.elements.day ? this.elements.day.value : '';
+        const dateBit = this.selectedDateKey
+            ? new Intl.DateTimeFormat('en-AU', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                timeZone: 'UTC'
+            }).format(new Date(`${this.selectedDateKey}T12:00:00Z`))
+            : this.capitalizeFirst(day);
+
+        if (this.elements.summaryClass) {
+            this.elements.summaryClass.textContent = [locationLabel, programLabel, dateBit, className]
+                .filter(Boolean)
+                .join(' · ');
+        }
+        if (this.elements.summaryName) {
+            const first = this.elements.firstName ? this.elements.firstName.value.trim() : '';
+            const last = this.elements.lastName ? this.elements.lastName.value.trim() : '';
+            this.elements.summaryName.textContent = `${first} ${last}`.trim();
+        }
+        if (this.elements.summaryContact) {
+            const email = this.elements.email ? this.elements.email.value.trim() : '';
+            const phone = this.elements.phone ? this.elements.phone.value.trim() : '';
+            this.elements.summaryContact.textContent = [email, phone].filter(Boolean).join(' · ');
+        }
+        const goals = this.elements.goals ? this.elements.goals.value.trim() : '';
+        if (this.elements.summaryMessageRow) {
+            this.elements.summaryMessageRow.hidden = !goals;
+        }
+        if (this.elements.summaryMessage) {
+            this.elements.summaryMessage.textContent = goals;
+        }
+    }
+
+    getSelectedLocationLabel() {
+        if (this.elements.locationSelect && this.elements.locationSelect.selectedOptions.length) {
+            const opt = this.elements.locationSelect.selectedOptions[0];
+            if (opt && opt.value) {
+                return opt.textContent.trim();
+            }
+        }
+        if (this.elements.wrapper) {
+            const locked = this.elements.wrapper.getAttribute('data-location-label');
+            if (locked) {
+                return locked;
+            }
+        }
+        return this.getClubDisplayName();
+    }
+
+    getSelectedProgramLabel() {
+        const value = this.elements.programInfo ? this.elements.programInfo.value : '';
+        const labels = {
+            adults: 'Adults',
+            teens: 'Teens',
+            kids: 'Kids',
+            women: 'She Fights Back'
+        };
+        return labels[value] || value;
+    }
+
+    refreshStepUiAfterSchedule() {
+        this.weekOffset = 0;
+        this.selectedDateKey = '';
+        this.syncLocationCardSelection();
+        if (this.getAccountSlug()) {
+            this.showProgramBlock();
+        }
+        if (this.elements.programInfo && this.elements.programInfo.value) {
+            this.handleProgramInfoChange();
+        } else {
+            this.hideAgeBlock();
+            this.hideDateBlock();
+            this.updateStep1NextState();
+        }
     }
     
     // Form submission handler
@@ -1289,10 +1948,12 @@ class TrialClassBookingManager {
 
         this.setActiveLocation(slug);
         this.resetBookingFields();
+        this.syncLocationCardSelection();
 
         if (!slug) {
             this.schedule = null;
             this.scheduleLoaded = false;
+            this.hideProgramCascade();
             this.updateFormStatus('Select a location to continue', 'processing');
             return;
         }
@@ -1300,8 +1961,12 @@ class TrialClassBookingManager {
         try {
             await this.loadScheduleData();
             if (this.scheduleLoaded) {
-                this.updateFormStatus('Ready');
+                this.updateFormStatus('', 'ready');
             }
+            this.showProgramBlock();
+            this.hideAgeBlock();
+            this.hideDateBlock();
+            this.updateStep1NextState();
         } catch (error) {
             console.error('❌ Failed to load schedule for location:', error);
             this.updateFormStatus('Failed to load schedule for this location', 'error');
@@ -1328,6 +1993,15 @@ class TrialClassBookingManager {
                 this.elements[key].style.display = 'none';
             }
         });
+
+        this.weekOffset = 0;
+        this.selectedDateKey = '';
+        if (this.elements.programCards) {
+            this.setChoiceSelected(this.elements.programCards, null);
+        }
+        this.hideAgeBlock();
+        this.hideDateBlock();
+        this.updateStep1NextState();
     }
 
     // Handle program info selection change
@@ -1354,6 +2028,10 @@ class TrialClassBookingManager {
         this.elements.ageGroup.value = '';
         this.resetDropdown(this.elements.day);
         this.resetDropdown(this.elements.class);
+        this.weekOffset = 0;
+        this.selectedDateKey = '';
+        this.hideDateBlock();
+        this.updateStep1NextState();
         
         // Hide containers initially
         this.hideContainer(this.elements.dayContainer);
@@ -1368,6 +2046,7 @@ class TrialClassBookingManager {
         } else if (programInfo === 'women') {
             console.log('👩 Women selected - skipping to day selection');
             this.hideContainer(this.elements.ageGroupContainer);
+            this.hideAgeBlock();
             this.elements.ageGroup.required = false;
             // For women, skip to day selection
             this.populateDays('women');
@@ -1391,6 +2070,9 @@ class TrialClassBookingManager {
         this.hideContainer(this.elements.ageGroupContainer);
         this.hideContainer(this.elements.dayContainer);
         this.hideContainer(this.elements.classContainer);
+        this.hideAgeBlock();
+        this.hideDateBlock();
+        this.updateStep1NextState();
         
         // Reset requirements
         this.elements.ageGroup.required = false;
@@ -1408,12 +2090,14 @@ class TrialClassBookingManager {
         
         if (this.ageGroupOptions[group]) {
             // Update label based on group
-            if (group === 'kids') {
-                ageGroupLabel.textContent = 'Age Group *';
-            } else if (group === 'teens') {
-                ageGroupLabel.textContent = 'Age Group *';
-            } else if (group === 'adults') {
-                ageGroupLabel.textContent = 'Select your class *';
+            if (ageGroupLabel) {
+                if (group === 'kids') {
+                    ageGroupLabel.textContent = 'Age group';
+                } else if (group === 'teens') {
+                    ageGroupLabel.textContent = 'Age group';
+                } else if (group === 'adults') {
+                    ageGroupLabel.textContent = 'Select your class';
+                }
             }
             
             // Add options for the selected group
@@ -1423,6 +2107,8 @@ class TrialClassBookingManager {
                 optionElement.textContent = option.text;
                 ageGroupDropdown.appendChild(optionElement);
             });
+
+            this.renderAgeCards(group);
             
             // Single option (e.g. Adults → General): auto-select and load days.
             if (this.ageGroupOptions[group].length === 1) {
@@ -1526,6 +2212,8 @@ class TrialClassBookingManager {
             this.showContainer(this.elements.dayContainer);
             this.elements.day.required = true;
         }
+
+        this.renderWeekStrip();
         
         console.log('📅 Teens days populated from', targetGroup, 'schedule:', availableDays);
     }
@@ -1539,6 +2227,7 @@ class TrialClassBookingManager {
         if (!this.scheduleLoaded || !this.schedule) {
             console.warn('⚠️ Schedule data not loaded yet');
             this.updateFormStatus('Schedule data not available. Please refresh the page.', 'error');
+            this.hideDateBlock();
             return;
         }
         
@@ -1583,6 +2272,8 @@ class TrialClassBookingManager {
             console.warn('⚠️ No available days found for:', group, ageGroup);
             this.updateFormStatus(this.formatNoClassesMessage(group, ageGroup, null), 'error');
         }
+
+        this.renderWeekStrip();
     }
     
     /**
@@ -1934,15 +2625,26 @@ class TrialClassBookingManager {
             return true;
         });
         
-        // Safety fallback: if naming doesn't include bracket markers, keep kids flow usable.
+        // Safety fallback only when no class names carry age markers — otherwise
+        // an empty bracket match means "no class for this age", not "show every kid class".
         if (filtered.length === 0) {
-            filtered = list.filter(className => {
+            const anyAgeMarked = list.some((className) => {
                 if (typeof className !== 'string') {
                     return false;
                 }
-                const isTeen = /(13\+|teens?|combatives)/i.test(className);
-                return !isTeen;
+                return miniWarriorsBracket.test(className)
+                    || warriors812Bracket.test(className)
+                    || /(mini\s*warriors?|tiny\s*warriors?)/i.test(className);
             });
+            if (!anyAgeMarked) {
+                filtered = list.filter((className) => {
+                    if (typeof className !== 'string') {
+                        return false;
+                    }
+                    const isTeen = /(13\+|teens?|combatives)/i.test(className);
+                    return !isTeen;
+                });
+            }
         }
 
         return filtered;
