@@ -1,19 +1,26 @@
-/* ClubWorx Timetable — aligned with booking-form choice cards */
+/* ClubWorx Timetable — week grid inspired by KMDI reference */
 
 .clubworx-timetable {
-  --clubworx-tt-primary: #1914a6;
-  --clubworx-tt-accent: #ffbe00;
-  --clubworx-tt-text: #333333;
+  --clubworx-tt-primary: #1f4d3a;
+  --clubworx-tt-accent: #1f4d3a;
+  --clubworx-tt-text: #1a1a1a;
   --clubworx-tt-surface: #ffffff;
-  --clubworx-tt-title: #2c3e50;
-  --clubworx-tt-border: #e1e8ed;
-  --clubworx-tt-class-card-bg: #f8f9fa;
-  --clubworx-tt-class-card-text: #34495e;
-  --clubworx-tt-muted: color-mix(in srgb, var(--clubworx-tt-text) 55%, transparent);
-  --clubworx-tt-radius: 0.85rem;
-  --clubworx-tt-on-accent: #1a1a1a;
+  --clubworx-tt-title: #1a1a1a;
+  --clubworx-tt-border: #d9dde3;
+  --clubworx-tt-class-card-bg: #f3f5f2;
+  --clubworx-tt-class-card-text: #1a1a1a;
+  --clubworx-tt-muted: #5c6570;
+  --clubworx-tt-header-bg: #eef0f2;
+  --clubworx-tt-adult-bg: #d8ebe0;
+  --clubworx-tt-adult-bar: #3f7a5c;
+  --clubworx-tt-youth-bg: #d9e2ea;
+  --clubworx-tt-youth-bar: #5b738a;
+  --clubworx-tt-women-bg: #f3ddd0;
+  --clubworx-tt-women-bar: #c47a4f;
+  --clubworx-tt-on-accent: #ffffff;
+  --clubworx-tt-radius: 0;
   font-family: inherit;
-  line-height: 1.5;
+  line-height: 1.45;
   color: var(--clubworx-tt-text);
   max-width: 100%;
   margin: 0 auto;
@@ -26,56 +33,56 @@ script.clubworx-timetable-config {
 }
 
 .clubworx-timetable-header {
-  margin-bottom: 1.25rem;
+  margin-bottom: 1rem;
 }
 
 .clubworx-timetable-title {
-  font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+  font-size: clamp(1.25rem, 2vw, 1.6rem);
   font-weight: 700;
   color: var(--clubworx-tt-title);
-  text-align: center;
-  margin: 0 0 1rem;
-  letter-spacing: -0.02em;
+  text-align: left;
+  margin: 0 0 0.85rem;
+  letter-spacing: -0.01em;
 }
 
-/* Happening now / Up next */
+/* Keep the existing now / next block */
 .clubworx-timetable-now-banner {
   background: var(--clubworx-tt-primary);
-  color: #ffffff;
-  border-radius: var(--clubworx-tt-radius);
-  padding: 0.9rem 1.1rem;
+  color: var(--clubworx-tt-on-accent);
+  border-radius: 0;
+  padding: 0.85rem 1rem;
   margin-bottom: 1rem;
-  border: 1px solid color-mix(in srgb, var(--clubworx-tt-accent) 45%, transparent);
+  border: 1px solid color-mix(in srgb, var(--clubworx-tt-primary) 80%, #000);
 }
 
 .clubworx-timetable-now-banner-inner {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.2rem;
 }
 
 .clubworx-timetable-now-label {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: var(--clubworx-tt-accent);
+  color: color-mix(in srgb, var(--clubworx-tt-on-accent) 82%, transparent);
 }
 
 .clubworx-timetable-now-detail {
-  font-size: 0.98rem;
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 700;
   line-height: 1.35;
-  color: #ffffff;
+  color: var(--clubworx-tt-on-accent);
 }
 
-/* Day strip (mobile focus + jump) */
+/* Mobile day strip */
 .clubworx-timetable-day-nav {
   display: none;
-  gap: 0.45rem;
+  gap: 0.4rem;
   overflow-x: auto;
-  padding: 0.15rem 0.1rem 0.55rem;
-  margin: 0 0 0.85rem;
+  padding: 0.1rem 0 0.65rem;
+  margin: 0 0 0.75rem;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
 }
@@ -92,231 +99,151 @@ script.clubworx-timetable-config {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.1rem;
-  min-width: 3.35rem;
-  padding: 0.55rem 0.6rem;
-  border: 2px solid var(--clubworx-tt-border);
-  border-radius: var(--clubworx-tt-radius);
+  gap: 0.05rem;
+  min-width: 3.2rem;
+  padding: 0.5rem 0.55rem;
+  border: 1px solid var(--clubworx-tt-border);
+  border-radius: 0;
   background: var(--clubworx-tt-surface);
   color: var(--clubworx-tt-text);
   cursor: pointer;
   font-family: inherit;
-  transition:
-    border-color 0.22s ease,
-    background-color 0.22s ease,
-    color 0.22s ease,
-    transform 0.22s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .clubworx-timetable-day-nav__btn strong {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .clubworx-timetable-day-nav__btn small {
-  font-size: 0.68rem;
+  font-size: 0.65rem;
   color: var(--clubworx-tt-muted);
-  transition: color 0.22s ease;
-}
-
-.clubworx-timetable-day-nav__btn:hover {
-  border-color: var(--clubworx-tt-accent);
-  background: color-mix(in srgb, var(--clubworx-tt-accent) 22%, var(--clubworx-tt-surface));
-  transform: translateY(-1px);
 }
 
 .clubworx-timetable-day-nav__btn.is-today:not(.is-active) {
-  border-color: var(--clubworx-tt-accent);
-  background: color-mix(in srgb, var(--clubworx-tt-accent) 18%, var(--clubworx-tt-surface));
+  border-color: var(--clubworx-tt-primary);
 }
 
-.clubworx-timetable-day-nav__btn.is-active {
-  border-color: var(--clubworx-tt-accent);
-  background: var(--clubworx-tt-accent);
+.clubworx-timetable-day-nav__btn.is-active,
+.clubworx-timetable-day-nav__btn:hover {
+  background: var(--clubworx-tt-primary);
+  border-color: var(--clubworx-tt-primary);
   color: var(--clubworx-tt-on-accent);
-  transform: translateY(-1px);
 }
 
-.clubworx-timetable-day-nav__btn.is-active small {
+.clubworx-timetable-day-nav__btn.is-active small,
+.clubworx-timetable-day-nav__btn:hover small {
   color: color-mix(in srgb, var(--clubworx-tt-on-accent) 85%, transparent);
 }
 
 .clubworx-timetable-day-nav__btn:focus-visible {
-  outline: 2px solid var(--clubworx-tt-accent);
+  outline: 2px solid var(--clubworx-tt-primary);
   outline-offset: 2px;
 }
 
-/* Category filter chips — choice-card language */
+/* Filter tabs — reference style */
 .clubworx-timetable-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  justify-content: center;
+  gap: 0.45rem;
+  justify-content: flex-start;
   align-items: center;
-  margin-bottom: 0.35rem;
+  margin: 0 0 0.85rem;
 }
 
 .clubworx-timetable-filter {
   appearance: none;
   -webkit-appearance: none;
   font-family: inherit;
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   font-weight: 600;
-  padding: 0.55rem 0.9rem;
-  border-radius: var(--clubworx-tt-radius);
-  border: 2px solid var(--clubworx-tt-border);
+  padding: 0.5rem 0.85rem;
+  border-radius: 0;
+  border: 1px solid var(--clubworx-tt-border);
   background: var(--clubworx-tt-surface);
   color: var(--clubworx-tt-text);
   cursor: pointer;
-  transition:
-    border-color 0.22s ease,
-    background-color 0.22s ease,
-    color 0.22s ease,
-    transform 0.22s ease,
-    box-shadow 0.22s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .clubworx-timetable-filter:hover {
-  border-color: var(--clubworx-tt-accent);
-  background: color-mix(in srgb, var(--clubworx-tt-accent) 22%, var(--clubworx-tt-surface));
-  transform: translateY(-1px);
+  border-color: var(--clubworx-tt-primary);
 }
 
 .clubworx-timetable-filter.is-active {
-  background: var(--clubworx-tt-accent);
+  background: var(--clubworx-tt-primary);
   color: var(--clubworx-tt-on-accent);
-  border-color: var(--clubworx-tt-accent);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--clubworx-tt-accent) 40%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, var(--clubworx-tt-on-accent) 30%, transparent);
-  transform: translateY(-1px);
-}
-
-.clubworx-timetable-filter.is-active:hover {
-  background: var(--clubworx-tt-accent);
-  border-color: var(--clubworx-tt-accent);
-  filter: brightness(1.05);
+  border-color: var(--clubworx-tt-primary);
+  box-shadow: none;
 }
 
 .clubworx-timetable-filter:focus-visible {
-  outline: 2px solid var(--clubworx-tt-accent);
+  outline: 2px solid var(--clubworx-tt-primary);
   outline-offset: 2px;
 }
 
 .clubworx-timetable-day-empty {
   margin: 0.75rem 0 0;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   color: var(--clubworx-tt-muted);
   font-style: italic;
-  text-align: center;
+  text-align: left;
+}
+
+.clubworx-timetable-sunday-note {
+  margin: 0.85rem 0 0;
+  text-align: right;
+  font-size: 0.8rem;
+  color: var(--clubworx-tt-muted);
 }
 
 .clubworx-timetable-content {
   display: grid;
-  gap: 1.15rem;
+  gap: 0;
   background: transparent;
+  border-top: 1px solid var(--clubworx-tt-border);
+  border-left: 1px solid var(--clubworx-tt-border);
 }
 
-/* Grid Layout (Default) */
-.clubworx-timetable-grid .clubworx-timetable-content {
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 1.15rem;
+/* Default / grid: Mon–Sat style columns */
+.clubworx-timetable-grid .clubworx-timetable-content,
+.clubworx-timetable-desktop .clubworx-timetable-content {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
-@media (min-width: 1200px) {
-  .clubworx-timetable-grid .clubworx-timetable-content {
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  }
-}
-
-/* List Layout */
 .clubworx-timetable-list .clubworx-timetable-content {
   grid-template-columns: 1fr;
-  max-width: 640px;
-  margin: 0 auto;
+  max-width: 420px;
 }
 
-/* Compact Layout */
 .clubworx-timetable-compact .clubworx-timetable-content {
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 0.85rem;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
 }
 
-.clubworx-timetable-compact .clubworx-timetable-day {
-  padding: 0.9rem;
-}
-
-/* Desktop week row */
 .clubworx-timetable-desktop {
   overflow-x: auto;
 }
 
 .clubworx-timetable-desktop .clubworx-timetable-content {
-  grid-template-columns: repeat(7, minmax(200px, 1fr));
-  min-width: 1480px;
-  gap: 0.85rem;
-  max-width: none;
-}
-
-.clubworx-timetable-desktop .clubworx-timetable-day {
-  padding: 0.9rem;
-  min-height: 360px;
-}
-
-.clubworx-timetable-desktop .clubworx-timetable-day-title {
-  font-size: 1.05rem;
-  text-align: center;
-}
-
-.clubworx-timetable-desktop .clubworx-timetable-day-title::after {
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-.clubworx-timetable-desktop .clubworx-timetable-class {
-  padding: 0.55rem 0.7rem;
-}
-
-.clubworx-timetable-desktop .clubworx-timetable-time {
-  font-size: 0.78rem;
-  min-width: 3.5rem;
-}
-
-.clubworx-timetable-desktop .clubworx-timetable-class-name {
-  font-size: 0.85rem;
-}
-
-.clubworx-timetable-desktop .clubworx-timetable-category {
-  font-size: 0.68rem;
-  padding: 0.12rem 0.4rem;
-}
-
-@media (max-width: 1400px) {
-  .clubworx-timetable-desktop .clubworx-timetable-content {
-    grid-template-columns: repeat(5, minmax(200px, 1fr));
-    min-width: 1080px;
-  }
-}
-
-@media (max-width: 1200px) {
-  .clubworx-timetable-desktop .clubworx-timetable-content {
-    grid-template-columns: repeat(3, minmax(200px, 1fr));
-    min-width: 680px;
-  }
+  min-width: 960px;
 }
 
 /* Day columns */
 .clubworx-timetable-day {
   background: var(--clubworx-tt-surface);
-  border-radius: calc(var(--clubworx-tt-radius) + 0.15rem);
-  padding: 1.1rem;
-  border: 1px solid var(--clubworx-tt-border);
+  border-radius: 0;
+  padding: 0;
+  border: none;
+  border-right: 1px solid var(--clubworx-tt-border);
+  border-bottom: 1px solid var(--clubworx-tt-border);
   position: relative;
   overflow: hidden;
   color: var(--clubworx-tt-text);
-  transition: border-color 0.22s ease, box-shadow 0.22s ease;
+  box-shadow: none;
+  min-width: 0;
 }
 
 .clubworx-timetable-day::before {
@@ -324,13 +251,8 @@ script.clubworx-timetable-config {
   display: none;
 }
 
-.clubworx-timetable-day.is-today {
-  border-color: color-mix(in srgb, var(--clubworx-tt-accent) 65%, var(--clubworx-tt-border));
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--clubworx-tt-accent) 28%, transparent);
-}
-
 .clubworx-timetable-day.is-today .clubworx-timetable-day-title {
-  color: var(--clubworx-tt-primary);
+  background: color-mix(in srgb, var(--clubworx-tt-primary) 14%, var(--clubworx-tt-header-bg));
 }
 
 .clubworx-timetable-day.is-filtered-out {
@@ -339,133 +261,132 @@ script.clubworx-timetable-config {
 
 .clubworx-timetable-day-title {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  font-size: 1.15rem;
-  font-weight: 700;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--clubworx-tt-title);
-  margin: 0 0 0.85rem;
-  padding-bottom: 0.55rem;
-  border-bottom: 2px solid var(--clubworx-tt-border);
+  margin: 0;
+  padding: 0.65rem 0.7rem;
+  background: var(--clubworx-tt-header-bg);
+  border-bottom: 1px solid var(--clubworx-tt-border);
   position: relative;
 }
 
 .clubworx-timetable-day-title::after {
-  content: "";
-  position: absolute;
-  bottom: -2px;
-  left: 0;
-  width: 2.25rem;
-  height: 2px;
-  background: var(--clubworx-tt-accent);
+  display: none;
 }
 
 .clubworx-timetable-day-badge {
-  font-size: 0.68rem;
+  font-size: 0.62rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--clubworx-tt-primary);
-  background: color-mix(in srgb, var(--clubworx-tt-accent) 28%, var(--clubworx-tt-surface));
-  border: 1px solid color-mix(in srgb, var(--clubworx-tt-accent) 55%, transparent);
-  border-radius: 999px;
-  padding: 0.18rem 0.5rem;
+  color: var(--clubworx-tt-on-accent);
+  background: var(--clubworx-tt-primary);
+  border: none;
+  border-radius: 0;
+  padding: 0.15rem 0.4rem;
 }
 
 .clubworx-timetable-classes {
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
+  padding: 0.65rem 0.55rem 0.75rem;
 }
 
-/* Class rows — choice-card feel */
+/* Class cards — stacked time / title / detail */
 .clubworx-timetable-class {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.4rem 0.65rem;
-  padding: 0.7rem 0.85rem;
-  background: var(--clubworx-tt-class-card-bg);
-  border-radius: var(--clubworx-tt-radius);
-  border: 2px solid transparent;
-  border-left: 4px solid #bdc3c7;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  padding: 0.65rem 0.7rem 0.7rem 0.8rem;
+  background: var(--clubworx-tt-adult-bg);
+  border-radius: 0;
+  border: none;
+  border-left: 4px solid var(--clubworx-tt-adult-bar);
   color: var(--clubworx-tt-class-card-text);
-  transition:
-    border-color 0.22s ease,
-    background-color 0.22s ease,
-    color 0.22s ease,
-    transform 0.22s ease,
-    box-shadow 0.22s ease;
+  transition: filter 0.15s ease, box-shadow 0.15s ease;
 }
 
 .clubworx-timetable-class:hover {
-  border-color: var(--clubworx-tt-accent);
-  background: color-mix(in srgb, var(--clubworx-tt-accent) 18%, var(--clubworx-tt-class-card-bg));
-  transform: translateY(-1px);
+  filter: brightness(0.98);
+  transform: none;
+  border-color: transparent;
+  border-left-color: var(--clubworx-tt-adult-bar);
+  background: var(--clubworx-tt-adult-bg);
 }
 
 .clubworx-timetable-class--highlight {
-  border-color: var(--clubworx-tt-accent);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--clubworx-tt-accent) 45%, transparent),
-    0 6px 16px color-mix(in srgb, var(--clubworx-tt-primary) 16%, transparent);
-  background: color-mix(in srgb, var(--clubworx-tt-accent) 22%, var(--clubworx-tt-class-card-bg));
+  box-shadow: inset 0 0 0 2px var(--clubworx-tt-primary);
 }
 
-.clubworx-timetable-class.kids-under6 {
-  border-left-color: #f39c12;
-}
-
-.clubworx-timetable-class.kids-over6 {
-  border-left-color: #e67e22;
-}
-
+.clubworx-timetable-class.kids-under6,
+.clubworx-timetable-class.kids-over6,
 .clubworx-timetable-class.teens {
-  border-left-color: #9b59b6;
+  background: var(--clubworx-tt-youth-bg);
+  border-left-color: var(--clubworx-tt-youth-bar);
 }
 
-.clubworx-timetable-class.adults-general {
-  border-left-color: #3498db;
+.clubworx-timetable-class.kids-under6:hover,
+.clubworx-timetable-class.kids-over6:hover,
+.clubworx-timetable-class.teens:hover {
+  background: var(--clubworx-tt-youth-bg);
+  border-left-color: var(--clubworx-tt-youth-bar);
 }
 
+.clubworx-timetable-class.adults-general,
 .clubworx-timetable-class.adults-foundations {
-  border-left-color: #2980b9;
+  background: var(--clubworx-tt-adult-bg);
+  border-left-color: var(--clubworx-tt-adult-bar);
 }
 
 .clubworx-timetable-class.women {
-  border-left-color: #e91e63;
+  background: var(--clubworx-tt-women-bg);
+  border-left-color: var(--clubworx-tt-women-bar);
+}
+
+.clubworx-timetable-class.women:hover {
+  background: var(--clubworx-tt-women-bg);
+  border-left-color: var(--clubworx-tt-women-bar);
 }
 
 .clubworx-timetable-time {
-  font-weight: 700;
-  color: var(--clubworx-tt-title);
-  background: color-mix(in srgb, var(--clubworx-tt-surface) 88%, var(--clubworx-tt-class-card-bg));
-  padding: 0.22rem 0.5rem;
-  border-radius: 0.45rem;
-  font-size: 0.86rem;
-  min-width: 4.25rem;
-  text-align: center;
-  border: 1px solid color-mix(in srgb, var(--clubworx-tt-border) 80%, transparent);
+  font-weight: 600;
+  color: var(--clubworx-tt-muted);
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  font-size: 0.72rem;
+  min-width: 0;
+  text-align: left;
+  border: none;
+  letter-spacing: 0.01em;
 }
 
 .clubworx-timetable-class-name {
-  flex: 1 1 8rem;
-  font-weight: 600;
-  color: var(--clubworx-tt-class-card-text);
-  font-size: 0.94rem;
-  min-width: 0;
+  flex: none;
+  width: 100%;
+  font-weight: 800;
+  color: var(--clubworx-tt-title);
+  font-size: 0.95rem;
+  line-height: 1.25;
 }
 
 .clubworx-timetable-category {
   font-size: 0.72rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--clubworx-tt-muted);
-  background: color-mix(in srgb, var(--clubworx-tt-surface) 90%, var(--clubworx-tt-class-card-bg));
-  padding: 0.18rem 0.5rem;
-  border-radius: 0.55rem;
-  border: 1px solid color-mix(in srgb, var(--clubworx-tt-border) 85%, transparent);
-  white-space: nowrap;
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  border: none;
+  white-space: normal;
 }
 
 .clubworx-timetable-error {
@@ -473,12 +394,17 @@ script.clubworx-timetable-config {
   border: 1px solid #fed7d7;
   color: #c53030;
   padding: 1rem;
-  border-radius: var(--clubworx-tt-radius);
+  border-radius: 0;
   text-align: center;
   font-weight: 500;
 }
 
-/* Mobile: day strip + single-day focus */
+@media (max-width: 1100px) {
+  .clubworx-timetable-grid .clubworx-timetable-content {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 768px) {
   .clubworx-timetable-day-nav {
     display: flex;
@@ -490,7 +416,8 @@ script.clubworx-timetable-config {
   .clubworx-timetable-desktop .clubworx-timetable-content {
     grid-template-columns: 1fr;
     min-width: 0;
-    gap: 0.85rem;
+    border-left: none;
+    border-top: none;
   }
 
   .clubworx-timetable-desktop {
@@ -502,80 +429,23 @@ script.clubworx-timetable-config {
   }
 
   .clubworx-timetable-day {
-    padding: 1rem;
+    border: 1px solid var(--clubworx-tt-border);
   }
 
-  .clubworx-timetable-class {
-    align-items: flex-start;
-  }
-
-  .clubworx-timetable-filters {
-    justify-content: flex-start;
-  }
-
-  .clubworx-timetable-filter {
-    font-size: 0.78rem;
-    padding: 0.48rem 0.75rem;
-  }
-}
-
-@media (max-width: 480px) {
-  .clubworx-timetable-day {
-    padding: 0.85rem;
-  }
-
-  .clubworx-timetable-day-title {
-    font-size: 1.05rem;
+  .clubworx-timetable-sunday-note {
+    text-align: left;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .clubworx-timetable-filter,
   .clubworx-timetable-day-nav__btn,
-  .clubworx-timetable-class,
-  .clubworx-timetable-day {
+  .clubworx-timetable-class {
     transition: none;
-  }
-
-  .clubworx-timetable-filter:hover,
-  .clubworx-timetable-filter.is-active,
-  .clubworx-timetable-day-nav__btn:hover,
-  .clubworx-timetable-day-nav__btn.is-active,
-  .clubworx-timetable-class:hover {
-    transform: none;
   }
 }
 
-/* Theme isolation: keep timetable on admin surface tokens */
 .clubworx-timetable,
 .clubworx-timetable * {
   color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  .clubworx-timetable {
-    background: var(--clubworx-tt-surface);
-    color: var(--clubworx-tt-text);
-  }
-
-  .clubworx-timetable-day {
-    background: var(--clubworx-tt-surface);
-    border-color: var(--clubworx-tt-border);
-    color: var(--clubworx-tt-text);
-  }
-
-  .clubworx-timetable-class {
-    background: var(--clubworx-tt-class-card-bg);
-    color: var(--clubworx-tt-class-card-text);
-  }
-
-  .clubworx-timetable-filter {
-    background: var(--clubworx-tt-surface);
-    color: var(--clubworx-tt-text);
-  }
-
-  .clubworx-timetable-filter.is-active {
-    background: var(--clubworx-tt-accent);
-    color: var(--clubworx-tt-on-accent);
-  }
 }

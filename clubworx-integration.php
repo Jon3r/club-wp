@@ -3,7 +3,7 @@
  * Plugin Name: Clubworx Integration
  * Plugin URI: https://wordpress.org/plugins/clubworx-integration
  * Description: Trial class booking with ClubWorx API, optional GA4 or GTM analytics, and attribution tracking.
- * Version: 3.5.14
+ * Version: 3.5.15
  * Author: Andy Jones
  * Author URI: https://onlyjonesy.com.au
  * License: GPL v2 or later
@@ -20,7 +20,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('CLUBWORX_INTEGRATION_VERSION', '3.5.14');
+define('CLUBWORX_INTEGRATION_VERSION', '3.5.15');
 define('CLUBWORX_INTEGRATION_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('CLUBWORX_INTEGRATION_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('CLUBWORX_INTEGRATION_PLUGIN_FILE', __FILE__);
@@ -1048,16 +1048,21 @@ class Clubworx_Integration {
         $css .= '    box-shadow: 0 0 0 2px var(--clubworx-field-focus-color), inset 0 0 0 1px var(--clubworx-primary-button-text) !important;' . "\n";
         $css .= '}' . "\n";
 
+        $css .= $rule(' .clubworx-step-progress__list') . ', ' . $rule(' .clubworx-step-progress__item') . ' {' . "\n";
+        $css .= '    list-style: none !important;' . "\n";
+        $css .= '    padding-left: 0 !important;' . "\n";
+        $css .= '}' . "\n";
+
         $css .= $rule(' .clubworx-step-progress__item.is-active') . ' {' . "\n";
-        $css .= '    background: var(--clubworx-field-focus-color) !important;' . "\n";
-        $css .= '    border-color: var(--clubworx-field-focus-color) !important;' . "\n";
-        $css .= '    color: var(--clubworx-primary-button-text) !important;' . "\n";
+        $css .= '    background: var(--clubworx-primary-button-bg, var(--clubworx-field-focus-color)) !important;' . "\n";
+        $css .= '    border-color: var(--clubworx-primary-button-bg, var(--clubworx-field-focus-color)) !important;' . "\n";
+        $css .= '    color: #121212 !important;' . "\n";
         $css .= '}' . "\n";
 
         $css .= $rule(' .clubworx-step-progress__item.is-active .clubworx-step-progress__num') . ' {' . "\n";
-        $css .= '    border-color: var(--clubworx-primary-button-text) !important;' . "\n";
-        $css .= '    background: var(--clubworx-primary-button-text) !important;' . "\n";
-        $css .= '    color: var(--clubworx-field-focus-color) !important;' . "\n";
+        $css .= '    border-color: #fff !important;' . "\n";
+        $css .= '    background: #fff !important;' . "\n";
+        $css .= '    color: #121212 !important;' . "\n";
         $css .= '}' . "\n";
 
         $css .= $rule(' .clubworx-choice-block.is-current') . ' {' . "\n";
@@ -1065,9 +1070,13 @@ class Clubworx_Integration {
         $css .= '}' . "\n";
 
         $css .= $rule(' .clubworx-choice-block.is-current .clubworx-choice-block__title span:first-child') . ' {' . "\n";
-        $css .= '    background: var(--clubworx-field-focus-color) !important;' . "\n";
-        $css .= '    border-color: var(--clubworx-field-focus-color) !important;' . "\n";
-        $css .= '    color: var(--clubworx-primary-button-text) !important;' . "\n";
+        $css .= '    background: var(--clubworx-primary-button-bg, var(--clubworx-field-focus-color)) !important;' . "\n";
+        $css .= '    border-color: var(--clubworx-primary-button-bg, var(--clubworx-field-focus-color)) !important;' . "\n";
+        $css .= '    color: #121212 !important;' . "\n";
+        $css .= '}' . "\n";
+
+        $css .= $rule(' .clubworx-choice-block__title span:first-child') . ' {' . "\n";
+        $css .= '    color: inherit;' . "\n";
         $css .= '}' . "\n";
 
         $css .= $rule(' .clubworx-review-summary') . ' {' . "\n";

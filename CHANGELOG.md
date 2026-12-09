@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.5.15] - 2026-12-09
+
+### Fixed
+
+- Active booking step “1” badge stays readable when Form Design focus colour is light/white (uses primary button colours, stronger list-style reset).
+
+### Changed
+
+- Timetable matches the KMDI-style week grid: grouped filters (All / Adults / Kids & Teens / Women), day-header columns, stacked time/title/detail class cards with category colour washes, and a Sunday note — while keeping the Happening now / Up next banner.
+
 ## [3.5.14] - 2026-12-09
 
 ### Changed
