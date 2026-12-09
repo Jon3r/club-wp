@@ -500,6 +500,7 @@ class TrialClassBookingManager {
             this.hideProgramCascade();
         }
         this.updateStep1NextState();
+        this.updateChoiceBlockFocus();
     }
 
     setChoiceSelected(container, selected) {
@@ -531,30 +532,29 @@ class TrialClassBookingManager {
     }
 
     showProgramBlock() {
-        if (this.elements.programBlock) {
-            this.elements.programBlock.hidden = false;
-        }
+        this.revealChoiceBlock(this.elements.programBlock);
     }
 
     hideProgramCascade() {
         if (this.elements.programBlock && this.isMasterForm() && !this.getAccountSlug()) {
             this.elements.programBlock.hidden = true;
+            this.elements.programBlock.classList.remove('is-revealing', 'is-current');
         }
         this.hideAgeBlock();
         this.hideDateBlock();
         this.clearSessionList();
         this.updateStep1NextState();
+        this.updateChoiceBlockFocus();
     }
 
     showAgeBlock() {
-        if (this.elements.ageBlock) {
-            this.elements.ageBlock.hidden = false;
-        }
+        this.revealChoiceBlock(this.elements.ageBlock);
     }
 
     hideAgeBlock() {
         if (this.elements.ageBlock) {
             this.elements.ageBlock.hidden = true;
+            this.elements.ageBlock.classList.remove('is-revealing', 'is-current');
         }
         if (this.elements.ageCards) {
             this.elements.ageCards.innerHTML = '';
@@ -562,15 +562,14 @@ class TrialClassBookingManager {
     }
 
     showDateBlock() {
-        if (this.elements.dateBlock) {
-            this.elements.dateBlock.hidden = false;
-        }
         this.updateDateStepNumber();
+        this.revealChoiceBlock(this.elements.dateBlock);
     }
 
     hideDateBlock() {
         if (this.elements.dateBlock) {
             this.elements.dateBlock.hidden = true;
+            this.elements.dateBlock.classList.remove('is-revealing', 'is-current');
         }
         if (this.elements.weekStrip) {
             this.elements.weekStrip.innerHTML = '';
@@ -601,11 +600,9 @@ class TrialClassBookingManager {
     }
 
     goToStep(step, focus = true) {
+        const previous = this.currentStep;
         this.currentStep = step;
-        this.elements.stepSections.forEach((section) => {
-            const n = Number(section.getAttribute('data-book-step'));
-            section.hidden = n !== step;
-        });
+
         this.elements.progressItems.forEach((item) => {
             const n = Number(item.getAttribute('data-progress-step'));
             item.classList.toggle('is-active', n === step);
@@ -621,14 +618,123 @@ class TrialClassBookingManager {
             this.renderReviewSummary();
         }
 
+        const reduce = this.prefersReducedMotion();
+        const showSection = (section) => {
+            section.hidden = false;
+            section.classList.remove('is-leaving');
+            section.classList.add('is-entering');
+            if (reduce) {
+                section.classList.remove('is-entering');
+                return;
+            }
+            // Force reflow so the enter transition runs.
+            void section.offsetWidth;
+            requestAnimationFrame(() => {
+                section.classList.remove('is-entering');
+            });
+        };
+
+        if (reduce || previous === step) {
+            this.elements.stepSections.forEach((section) => {
+                const n = Number(section.getAttribute('data-book-step'));
+                section.hidden = n !== step;
+                section.classList.remove('is-entering', 'is-leaving');
+            });
+        } else {
+            const outgoing = this.elements.stepSections.find(
+                (section) => Number(section.getAttribute('data-book-step')) === previous
+            );
+            const incoming = this.elements.stepSections.find(
+                (section) => Number(section.getAttribute('data-book-step')) === step
+            );
+
+            if (outgoing && !outgoing.hidden) {
+                outgoing.classList.add('is-leaving');
+                if (incoming) {
+                    // Crossfade: bring the next step in while the previous fades out.
+                    showSection(incoming);
+                }
+                window.setTimeout(() => {
+                    outgoing.hidden = true;
+                    outgoing.classList.remove('is-leaving');
+                }, 220);
+            } else if (incoming) {
+                this.elements.stepSections.forEach((section) => {
+                    const n = Number(section.getAttribute('data-book-step'));
+                    if (n !== step) {
+                        section.hidden = true;
+                        section.classList.remove('is-entering', 'is-leaving');
+                    }
+                });
+                showSection(incoming);
+            }
+        }
+
+        this.updateChoiceBlockFocus();
+
         if (focus && this.elements.wrapper) {
             const heading = this.elements.wrapper.querySelector(`[data-book-step="${step}"] h3`);
             if (heading) {
                 heading.setAttribute('tabindex', '-1');
                 heading.focus({ preventScroll: true });
             }
-            const reduce = this.prefersReducedMotion();
             this.elements.wrapper.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+        }
+    }
+
+    revealChoiceBlock(block) {
+        if (!block || !block.hidden) {
+            if (block) {
+                this.updateChoiceBlockFocus();
+            }
+            return;
+        }
+        block.hidden = false;
+        if (this.prefersReducedMotion()) {
+            this.updateChoiceBlockFocus();
+            return;
+        }
+        block.classList.add('is-revealing');
+        void block.offsetWidth;
+        requestAnimationFrame(() => {
+            block.classList.remove('is-revealing');
+        });
+        this.updateChoiceBlockFocus();
+    }
+
+    updateChoiceBlockFocus() {
+        if (!this.elements.wrapper || this.currentStep !== 1) {
+            return;
+        }
+        const blocks = Array.from(this.elements.wrapper.querySelectorAll('[data-choice-block]'))
+            .filter((block) => !block.hidden);
+        blocks.forEach((block) => block.classList.remove('is-current'));
+        if (!blocks.length) {
+            return;
+        }
+
+        const hasLocation = !!this.getAccountSlug();
+        const program = this.elements.programInfo ? this.elements.programInfo.value : '';
+        const age = this.elements.ageGroup ? this.elements.ageGroup.value : '';
+        const needsAge = program === 'kids' || program === 'teens';
+        const hasClass = !!(this.elements.class && this.elements.class.value);
+
+        let currentKey = 'location';
+        if (!hasLocation && this.isMasterForm()) {
+            currentKey = 'location';
+        } else if (!program) {
+            currentKey = 'program';
+        } else if (needsAge && !age) {
+            currentKey = 'age';
+        } else if (!hasClass) {
+            currentKey = 'date';
+        } else {
+            currentKey = 'date';
+        }
+
+        const current = blocks.find((block) => block.getAttribute('data-choice-block') === currentKey) || blocks[blocks.length - 1];
+        if (current) {
+            current.classList.add('is-current');
         }
     }
 
@@ -822,7 +928,15 @@ class TrialClassBookingManager {
             const isPast = key < this.dateKey(today);
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = 'clubworx-day-choice';
+            const dayClasses = ['clubworx-day-choice'];
+            if (isPast) {
+                dayClasses.push('is-past');
+            } else if (sessions.length > 0) {
+                dayClasses.push('has-classes');
+            } else {
+                dayClasses.push('is-empty');
+            }
+            btn.className = dayClasses.join(' ');
             btn.setAttribute('role', 'option');
             btn.setAttribute('data-date', key);
             btn.setAttribute('data-weekday', weekday);
@@ -956,6 +1070,7 @@ class TrialClassBookingManager {
             this.elements.class.value = className;
         }
         this.updateStep1NextState();
+        this.updateChoiceBlockFocus();
     }
 
     renderReviewSummary() {

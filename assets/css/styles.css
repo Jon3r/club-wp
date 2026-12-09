@@ -739,6 +739,44 @@ input.error:focus, select.error:focus, textarea.error:focus {
     width: 100%;
 }
 
+.clubworx-book-step {
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.clubworx-book-step.is-entering {
+    opacity: 0;
+    transform: translateY(0.45rem);
+}
+
+.clubworx-book-step.is-leaving {
+    position: absolute;
+    left: 0;
+    right: 0;
+    opacity: 0;
+    transform: translateY(-0.35rem);
+    pointer-events: none;
+}
+
+.clubworx-step-form {
+    position: relative;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .clubworx-book-step,
+    .clubworx-choice-block {
+        transition: none;
+    }
+
+    .clubworx-book-step.is-entering,
+    .clubworx-book-step.is-leaving,
+    .clubworx-choice-block.is-revealing {
+        opacity: 1;
+        transform: none;
+    }
+}
+
 .clubworx-step-progress {
     margin: 0 0 1.5rem;
 }
@@ -746,7 +784,7 @@ input.error:focus, select.error:focus, textarea.error:focus {
 .clubworx-step-progress__list {
     list-style: none;
     display: flex;
-    gap: 0.5rem;
+    gap: 0.55rem;
     padding: 0;
     margin: 0;
 }
@@ -755,16 +793,27 @@ input.error:focus, select.error:focus, textarea.error:focus {
     flex: 1;
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.55rem;
     min-width: 0;
-    color: var(--text-secondary);
-    opacity: 0.7;
+    padding: 0.55rem 0.65rem;
+    border-radius: var(--clubworx-border-radius, 0.75rem);
+    border: 1px solid transparent;
+    color: var(--clubworx-label-text-color, var(--text-secondary));
+    opacity: 0.55;
+    transition: opacity var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
 }
 
-.clubworx-step-progress__item.is-active,
 .clubworx-step-progress__item.is-complete {
+    opacity: 0.9;
+    color: var(--clubworx-section-heading-color, var(--text-primary));
+}
+
+.clubworx-step-progress__item.is-active {
     opacity: 1;
-    color: var(--text-primary);
+    color: var(--clubworx-primary-button-text, #fff);
+    background: var(--clubworx-field-focus-color, var(--accent-color));
+    border-color: var(--clubworx-field-focus-color, var(--accent-color));
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--clubworx-field-focus-color, var(--accent-color)) 35%, transparent);
 }
 
 .clubworx-step-progress__num {
@@ -778,23 +827,24 @@ input.error:focus, select.error:focus, textarea.error:focus {
     font-size: 0.8125rem;
     font-weight: 700;
     flex-shrink: 0;
+    background: transparent;
 }
 
 .clubworx-step-progress__item.is-active .clubworx-step-progress__num {
-    border-color: var(--clubworx-field-focus-color, var(--accent-color));
-    background: var(--clubworx-field-focus-color, var(--accent-color));
-    color: #fff;
+    border-color: var(--clubworx-primary-button-text, #fff);
+    background: var(--clubworx-primary-button-text, #fff);
+    color: var(--clubworx-field-focus-color, var(--accent-color));
 }
 
 .clubworx-step-progress__item.is-complete .clubworx-step-progress__num {
-    border-color: var(--success-color);
-    background: var(--success-color);
-    color: #fff;
+    border-color: var(--clubworx-field-focus-color, var(--success-color));
+    background: var(--clubworx-field-focus-color, var(--success-color));
+    color: var(--clubworx-primary-button-text, #fff);
 }
 
 .clubworx-step-progress__label {
     font-size: 0.875rem;
-    font-weight: 600;
+    font-weight: 700;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -815,6 +865,20 @@ input.error:focus, select.error:focus, textarea.error:focus {
 
 .clubworx-choice-block {
     margin: 0 0 1.35rem;
+    padding: 0.85rem 0.9rem;
+    border-radius: var(--clubworx-border-radius, 0.9rem);
+    border: 1px solid transparent;
+    transition: opacity 0.28s ease, transform 0.28s ease, border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.clubworx-choice-block.is-revealing {
+    opacity: 0;
+    transform: translateY(0.45rem);
+}
+
+.clubworx-choice-block.is-current {
+    border-color: color-mix(in srgb, var(--clubworx-field-focus-color, var(--accent-color)) 55%, transparent);
+    background: color-mix(in srgb, var(--clubworx-field-focus-color, var(--accent-color)) 10%, transparent);
 }
 
 .clubworx-choice-block__title {
@@ -837,6 +901,12 @@ input.error:focus, select.error:focus, textarea.error:focus {
     background: var(--clubworx-section-bg-color, var(--bg-tertiary));
     border: 1px solid var(--clubworx-field-border-color, var(--border-color));
     font-size: 0.75rem;
+}
+
+.clubworx-choice-block.is-current .clubworx-choice-block__title span:first-child {
+    background: var(--clubworx-field-focus-color, var(--accent-color));
+    border-color: var(--clubworx-field-focus-color, var(--accent-color));
+    color: var(--clubworx-primary-button-text, #fff);
 }
 
 .clubworx-choice-grid {
@@ -883,10 +953,9 @@ input.error:focus, select.error:focus, textarea.error:focus {
 }
 
 .clubworx-choice-card.is-selected,
-.clubworx-day-choice.is-selected,
 .clubworx-choice-card.is-locked {
     border-color: var(--clubworx-field-focus-color, var(--accent-color));
-    background: color-mix(in srgb, var(--clubworx-field-focus-color, var(--accent-color)) 8%, var(--clubworx-field-bg-color, var(--bg-primary)));
+    background: color-mix(in srgb, var(--clubworx-field-focus-color, var(--accent-color)) 18%, var(--clubworx-field-bg-color, var(--bg-primary)));
     box-shadow: inset 0 0 0 1px var(--clubworx-field-focus-color, var(--accent-color));
 }
 
@@ -910,7 +979,7 @@ input.error:focus, select.error:focus, textarea.error:focus {
 
 .clubworx-day-choice__weekday {
     font-size: 0.75rem;
-    color: var(--text-secondary);
+    color: var(--clubworx-label-text-color, var(--text-secondary));
     text-transform: uppercase;
     letter-spacing: 0.03em;
 }
@@ -920,10 +989,40 @@ input.error:focus, select.error:focus, textarea.error:focus {
     line-height: 1.2;
 }
 
+.clubworx-day-choice.has-classes {
+    background: var(--clubworx-field-focus-color, var(--accent-color));
+    border-color: var(--clubworx-field-focus-color, var(--accent-color));
+    color: var(--clubworx-primary-button-text, #fff);
+}
+
+.clubworx-day-choice.has-classes .clubworx-day-choice__weekday,
+.clubworx-day-choice.has-classes .clubworx-day-choice__avail,
+.clubworx-day-choice.has-classes small {
+    color: var(--clubworx-primary-button-text, #fff);
+    opacity: 0.92;
+}
+
+.clubworx-day-choice.has-classes.is-selected {
+    background: var(--clubworx-field-focus-color, var(--accent-color));
+    border-color: var(--clubworx-primary-button-text, #fff);
+    box-shadow:
+        0 0 0 2px var(--clubworx-field-focus-color, var(--accent-color)),
+        inset 0 0 0 1px var(--clubworx-primary-button-text, #fff);
+    transform: translateY(-1px);
+}
+
+.clubworx-day-choice.is-empty,
+.clubworx-day-choice.is-past,
 .clubworx-day-choice:disabled {
     opacity: 0.45;
     cursor: not-allowed;
     background: var(--clubworx-section-bg-color, var(--bg-tertiary));
+    color: var(--clubworx-label-text-color, var(--text-secondary));
+}
+
+.clubworx-day-choice.is-empty:disabled,
+.clubworx-day-choice.is-past:disabled {
+    opacity: 0.4;
 }
 
 .clubworx-week-nav {
