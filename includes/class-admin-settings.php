@@ -272,6 +272,14 @@ class Clubworx_Admin_Settings {
         );
 
         add_settings_field(
+            'clubworx_website_domain',
+            __('ClubWorx website domain', 'clubworx-integration'),
+            array($this, 'clubworx_website_domain_callback'),
+            'clubworx-integration-settings',
+            'clubworx_api_settings'
+        );
+
+        add_settings_field(
             'fallback_schedule_json',
             __('Fallback schedule JSON (optional)', 'clubworx-integration'),
             array($this, 'fallback_schedule_json_callback'),
@@ -637,6 +645,9 @@ class Clubworx_Admin_Settings {
         }
         if (isset($input['api_key'])) {
             $out['api_key'] = sanitize_text_field($input['api_key']);
+        }
+        if (isset($input['website_domain'])) {
+            $out['website_domain'] = preg_replace('/[^a-z0-9-]/', '', strtolower(sanitize_text_field($input['website_domain'])));
         }
 
         if (isset($input['analytics']) && is_array($input['analytics'])) {
@@ -1212,6 +1223,13 @@ class Clubworx_Admin_Settings {
         $value = isset($loc['api_key']) ? $loc['api_key'] : '';
         echo '<input type="password" name="' . esc_attr($this->loc_name(array('api_key'))) . '" value="' . esc_attr($value) . '" class="regular-text" />';
         echo '<p class="description">' . __('Your ClubWorx account key (used as account_key query parameter)', 'clubworx-integration') . '</p>';
+    }
+
+    public function clubworx_website_domain_callback() {
+        $loc = $this->current_loc();
+        $value = isset($loc['website_domain']) ? $loc['website_domain'] : '';
+        echo '<input type="text" name="' . esc_attr($this->loc_name(array('website_domain'))) . '" value="' . esc_attr($value) . '" class="regular-text" placeholder="kmdi" />';
+        echo '<p class="description">' . __('Slug from your ClubWorx public website URL: app.clubworx.com/websites/<strong>this-part</strong>/calendar/free_trials. Examples: <code>kmdi</code>, <code>krav-maga-northern-beaches-1</code>. Leave blank to auto-detect from the location name. Required for booking classes that offer prospect (free trial) spaces but are not marked as a free class.', 'clubworx-integration') . '</p>';
     }
     
     public function email_notifications_callback() {

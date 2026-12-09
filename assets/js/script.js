@@ -1613,6 +1613,15 @@ class TrialClassBookingManager {
             }
             return `No adult trial classes available${dayBit}.`;
         }
+        if (group === 'women') {
+            if (this.hasBookableList()) {
+                const womenDays = Array.from(this.collectScheduleDayKeys()).filter(dayKey => this.getWomenClassesForDay(dayKey).length > 0);
+                if (womenDays.length === 0) {
+                    return 'No free trial class is available to book online for Women at this location. Please contact the club.';
+                }
+            }
+            return `No women's trial classes available${dayBit}.`;
+        }
         return `No classes available for ${group} ${ag}${dayBit}.`;
     }
     
@@ -1761,9 +1770,9 @@ class TrialClassBookingManager {
     }
     
     /**
-     * ClubWorx marks a prospect-bookable session with free_class.
-     * The schedule sends those display names in `bookable`. Members-only
-     * classes stay on the timetable but are not offered as a free trial.
+     * ClubWorx prospect free-trial sessions (Max. Prospects spaces, and/or
+     * free_class). The schedule sends those display names in `bookable`.
+     * Members-only classes stay on the timetable but are not offered here.
      *
      * @return {boolean}
      */

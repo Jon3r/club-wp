@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.5.10] - 2026-12-09
+
+### Fixed
+
+- She Fights Back and Northern Beaches free-trial booking failed while Sydney Adult Trial classes worked. ClubWorx marks those sessions `free_class: false`, so the v2 bookings API returns "This event is for Members only", but the same classes still have prospect (free trial) spaces on the ClubWorx website calendar. The plugin now reads bookable classes from `/websites/{domain}/calendar/data?prospect_spaces_available=1` and books via `/websites/{domain}/free_trials`, which is the same path ClubWorx's own free-trial calendar uses. Sydney trial sessions keep working. Optional per-location "ClubWorx website domain" setting (auto-detected from the location name when blank).
+
 ## [3.5.9] - 2026-12-02
 
 ### Fixed
