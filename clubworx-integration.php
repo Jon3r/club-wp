@@ -3,7 +3,7 @@
  * Plugin Name: Clubworx Integration
  * Plugin URI: https://wordpress.org/plugins/clubworx-integration
  * Description: Trial class booking with ClubWorx API, optional GA4 or GTM analytics, and attribution tracking.
- * Version: 3.5.17
+ * Version: 3.5.18
  * Author: Andy Jones
  * Author URI: https://onlyjonesy.com.au
  * License: GPL v2 or later
@@ -20,7 +20,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('CLUBWORX_INTEGRATION_VERSION', '3.5.17');
+define('CLUBWORX_INTEGRATION_VERSION', '3.5.18');
 define('CLUBWORX_INTEGRATION_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('CLUBWORX_INTEGRATION_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('CLUBWORX_INTEGRATION_PLUGIN_FILE', __FILE__);
@@ -1089,6 +1089,14 @@ class Clubworx_Integration {
         $css .= '    border-color: var(--clubworx-field-border-color) !important;' . "\n";
         $css .= '    background-color: var(--clubworx-section-bg-color) !important;' . "\n";
         $css .= '    border-radius: var(--clubworx-border-radius) !important;' . "\n";
+        $css .= '}' . "\n";
+
+        $css .= $rule(' .clubworx-review-summary dt') . ' {' . "\n";
+        $css .= '    color: var(--clubworx-label-text-color) !important;' . "\n";
+        $css .= '}' . "\n";
+
+        $css .= $rule(' .clubworx-review-summary dd') . ' {' . "\n";
+        $css .= '    color: var(--clubworx-field-text-color) !important;' . "\n";
         $css .= '}' . "\n";
 
         $css .= $rule(' .clubworx-book-step h3') . ",\n" . $rule(' .clubworx-choice-block__title') . ' {' . "\n";
