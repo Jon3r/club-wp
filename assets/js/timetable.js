@@ -264,7 +264,23 @@
       return;
     }
 
+    var activeFilter = "all";
     var activeCategories = null;
+
+    function categoriesFromButton(btn) {
+      var raw = btn.getAttribute("data-categories") || "";
+      var parts = raw.split(",");
+      var map = {};
+      var i;
+      var key;
+      for (i = 0; i < parts.length; i++) {
+        key = (parts[i] || "").trim();
+        if (key) {
+          map[key] = true;
+        }
+      }
+      return map;
+    }
 
     function applyFilterState() {
       var allMode = activeCategories === null;
@@ -296,10 +312,8 @@
 
     function syncButtons() {
       eachNode(toolbar.querySelectorAll(".clubworx-timetable-filter"), function (b) {
-        var cat = b.getAttribute("data-category") || "all";
-        var on =
-          (cat === "all" && activeCategories === null) ||
-          (cat !== "all" && activeCategories && activeCategories[cat]);
+        var slug = b.getAttribute("data-filter") || b.getAttribute("data-category") || "all";
+        var on = slug === activeFilter;
         b.classList.toggle("is-active", !!on);
         b.setAttribute("aria-pressed", on ? "true" : "false");
       });
@@ -310,28 +324,18 @@
       if (!btn || !toolbar.contains(btn)) {
         return;
       }
-      var cat = btn.getAttribute("data-category") || "all";
-
-      if (cat === "all") {
+      var slug = btn.getAttribute("data-filter") || btn.getAttribute("data-category") || "all";
+      activeFilter = slug;
+      if (slug === "all") {
         activeCategories = null;
-        syncButtons();
-        applyFilterState();
-        return;
-      }
-
-      if (activeCategories === null) {
-        activeCategories = {};
-      }
-
-      if (activeCategories[cat]) {
-        delete activeCategories[cat];
-        if (Object.keys(activeCategories).length === 0) {
-          activeCategories = null;
-        }
       } else {
-        activeCategories[cat] = true;
+        activeCategories = categoriesFromButton(btn);
+        if (Object.keys(activeCategories).length === 0) {
+          // Legacy single-category buttons.
+          activeCategories = {};
+          activeCategories[slug] = true;
+        }
       }
-
       syncButtons();
       applyFilterState();
     });

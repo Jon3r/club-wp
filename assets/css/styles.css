@@ -782,10 +782,10 @@ input.error:focus, select.error:focus, textarea.error:focus {
 }
 
 .clubworx-step-progress__list {
-    list-style: none;
+    list-style: none !important;
     display: flex;
     gap: 0.55rem;
-    padding: 0;
+    padding: 0 !important;
     margin: 0;
 }
 
@@ -800,7 +800,14 @@ input.error:focus, select.error:focus, textarea.error:focus {
     border: 1px solid transparent;
     color: var(--clubworx-label-text-color, var(--text-secondary));
     opacity: 0.55;
+    list-style: none !important;
     transition: opacity var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.clubworx-step-progress__item::marker,
+.clubworx-step-progress__item::before {
+    content: none !important;
+    display: none !important;
 }
 
 .clubworx-step-progress__item.is-complete {
@@ -808,12 +815,14 @@ input.error:focus, select.error:focus, textarea.error:focus {
     color: var(--clubworx-section-heading-color, var(--text-primary));
 }
 
+/* Use primary button fill so the active step stays visible when focus colour is light/white.
+   Keep label + digit dark on neon brand greens for contrast. */
 .clubworx-step-progress__item.is-active {
     opacity: 1;
-    color: var(--clubworx-primary-button-text, #fff);
-    background: var(--clubworx-field-focus-color, var(--accent-color));
-    border-color: var(--clubworx-field-focus-color, var(--accent-color));
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--clubworx-field-focus-color, var(--accent-color)) 35%, transparent);
+    color: #121212;
+    background: var(--clubworx-primary-button-bg, var(--clubworx-field-focus-color, var(--accent-color)));
+    border-color: var(--clubworx-primary-button-bg, var(--clubworx-field-focus-color, var(--accent-color)));
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--clubworx-primary-button-bg, var(--clubworx-field-focus-color, var(--accent-color))) 35%, transparent);
 }
 
 .clubworx-step-progress__num {
@@ -828,17 +837,19 @@ input.error:focus, select.error:focus, textarea.error:focus {
     font-weight: 700;
     flex-shrink: 0;
     background: transparent;
+    color: inherit;
 }
 
 .clubworx-step-progress__item.is-active .clubworx-step-progress__num {
-    border-color: var(--clubworx-primary-button-text, #fff);
-    background: var(--clubworx-primary-button-text, #fff);
-    color: var(--clubworx-field-focus-color, var(--accent-color));
+    border-color: #fff;
+    background: #fff;
+    /* Keep the digit dark on the white badge so it stays readable even when the brand accent is neon. */
+    color: #121212;
 }
 
 .clubworx-step-progress__item.is-complete .clubworx-step-progress__num {
-    border-color: var(--clubworx-field-focus-color, var(--success-color));
-    background: var(--clubworx-field-focus-color, var(--success-color));
+    border-color: var(--clubworx-primary-button-bg, var(--clubworx-field-focus-color, var(--success-color)));
+    background: var(--clubworx-primary-button-bg, var(--clubworx-field-focus-color, var(--success-color)));
     color: var(--clubworx-primary-button-text, #fff);
 }
 
@@ -910,9 +921,9 @@ input.error:focus, select.error:focus, textarea.error:focus {
 }
 
 .clubworx-choice-block.is-current .clubworx-choice-block__title span:first-child {
-    background: var(--clubworx-field-focus-color, var(--accent-color));
-    border-color: var(--clubworx-field-focus-color, var(--accent-color));
-    color: var(--clubworx-primary-button-text, #fff);
+    background: var(--clubworx-primary-button-bg, var(--clubworx-field-focus-color, var(--accent-color)));
+    border-color: var(--clubworx-primary-button-bg, var(--clubworx-field-focus-color, var(--accent-color)));
+    color: #121212;
 }
 
 .clubworx-choice-grid {

@@ -3639,9 +3639,9 @@ class Clubworx_REST_API {
             }
             .clubworx-timetable-filter.is-active,
             .clubworx-timetable-day-nav__btn.is-active {
-                background: var(--clubworx-tt-accent, #ffbe00);
-                border-color: var(--clubworx-tt-accent, #ffbe00);
-                color: var(--clubworx-tt-on-accent, #1a1a1a);
+                background: var(--clubworx-tt-primary, #1f4d3a);
+                border-color: var(--clubworx-tt-primary, #1f4d3a);
+                color: var(--clubworx-tt-on-accent, #ffffff);
             }
             .clubworx-timetable-day-nav__btn[hidden] {
                 display: none !important;
@@ -3757,15 +3757,6 @@ class Clubworx_REST_API {
             'sunday' => 'Sunday',
         );
         
-        $category_filter_order = array(
-            'kids-under6'      => __('Kids (Under 6)', 'clubworx-integration'),
-            'kids-over6'       => __('Kids (6+)', 'clubworx-integration'),
-            'teens'            => __('Teens', 'clubworx-integration'),
-            'adults-general'   => __('Adults General', 'clubworx-integration'),
-            'adults-foundations' => __('Adults Foundations', 'clubworx-integration'),
-            'women'            => __('Women', 'clubworx-integration'),
-        );
-        
         // Filter days if specified
         if ($atts['days'] !== 'all') {
             if ($atts['days'] === 'weekdays') {
@@ -3792,16 +3783,38 @@ class Clubworx_REST_API {
                 }
             }
         }
-        
-        $filter_categories = array();
-        foreach ($category_filter_order as $slug => $label_default) {
-            if (isset($seen_categories[$slug])) {
-                $filter_categories[] = array(
-                    'slug' => $slug,
-                    'label' => $seen_categories[$slug],
-                );
-            }
+
+        // Grouped filters matching the public timetable reference.
+        $filter_groups = array();
+        $filter_groups[] = array(
+            'slug' => 'all',
+            'label' => __('All classes', 'clubworx-integration'),
+            'categories' => array(),
+        );
+        $adult_cats = array_values(array_intersect(array('adults-general', 'adults-foundations'), array_keys($seen_categories)));
+        if (!empty($adult_cats)) {
+            $filter_groups[] = array(
+                'slug' => 'adults',
+                'label' => __('Adults', 'clubworx-integration'),
+                'categories' => $adult_cats,
+            );
         }
+        $youth_cats = array_values(array_intersect(array('kids-under6', 'kids-over6', 'teens'), array_keys($seen_categories)));
+        if (!empty($youth_cats)) {
+            $filter_groups[] = array(
+                'slug' => 'kids-teens',
+                'label' => __('Kids & Teens', 'clubworx-integration'),
+                'categories' => $youth_cats,
+            );
+        }
+        if (isset($seen_categories['women'])) {
+            $filter_groups[] = array(
+                'slug' => 'women',
+                'label' => __('Women', 'clubworx-integration'),
+                'categories' => array('women'),
+            );
+        }
+        $filter_categories = $filter_groups;
         
         $week_json = $this->build_timetable_week_classes_json($schedule);
         $tc = isset($opts['tt_colors']) && is_array($opts['tt_colors']) ? $opts['tt_colors'] : array();
@@ -3844,8 +3857,15 @@ class Clubworx_REST_API {
             }
         }
 
+        $duration_minutes = isset($opts['duration_minutes']) ? (int) $opts['duration_minutes'] : 60;
+        if ($duration_minutes < 15) {
+            $duration_minutes = 60;
+        }
+        $sunday_in_request = in_array('sunday', $days, true);
+        $sunday_has_classes = isset($days_with_classes['sunday']);
+
         ?>
-        <div id="<?php echo esc_attr($opts['instance_id']); ?>" class="clubworx-timetable clubworx-timetable-<?php echo esc_attr($atts['layout']); ?>" style="--clubworx-tt-primary: <?php echo esc_attr($tt_primary); ?>; --clubworx-tt-accent: <?php echo esc_attr($tt_accent); ?>; --clubworx-tt-text: <?php echo esc_attr($tt_text); ?>; --clubworx-tt-surface: <?php echo esc_attr($tt_surface); ?>; --clubworx-tt-title: <?php echo esc_attr($tt_title); ?>; --clubworx-tt-border: <?php echo esc_attr($tt_border); ?>; --clubworx-tt-class-card-bg: <?php echo esc_attr($tt_class_card_bg); ?>; --clubworx-tt-class-card-text: <?php echo esc_attr($tt_class_card_text); ?>; --clubworx-tt-on-accent: #1a1a1a; background: var(--clubworx-tt-surface); color: var(--clubworx-tt-text); color-scheme: light;">
+        <div id="<?php echo esc_attr($opts['instance_id']); ?>" class="clubworx-timetable clubworx-timetable-<?php echo esc_attr($atts['layout']); ?>" style="--clubworx-tt-primary: <?php echo esc_attr($tt_primary); ?>; --clubworx-tt-accent: <?php echo esc_attr($tt_accent); ?>; --clubworx-tt-text: <?php echo esc_attr($tt_text); ?>; --clubworx-tt-surface: <?php echo esc_attr($tt_surface); ?>; --clubworx-tt-title: <?php echo esc_attr($tt_title); ?>; --clubworx-tt-border: <?php echo esc_attr($tt_border); ?>; --clubworx-tt-class-card-bg: <?php echo esc_attr($tt_class_card_bg); ?>; --clubworx-tt-class-card-text: <?php echo esc_attr($tt_class_card_text); ?>; --clubworx-tt-on-accent: #ffffff; background: var(--clubworx-tt-surface); color: var(--clubworx-tt-text); color-scheme: light;">
             <script type="application/json" class="clubworx-timetable-config"><?php echo wp_json_encode($client_config); ?></script>
             <div class="clubworx-timetable-header">
                 <?php if ($atts['show_title'] === 'true' && !empty($atts['title'])): ?>
@@ -3878,11 +3898,16 @@ class Clubworx_REST_API {
                     </div>
                 <?php endif; ?>
                 
-                <?php if (!empty($opts['show_filters']) && !empty($filter_categories)): ?>
+                <?php if (!empty($opts['show_filters']) && count($filter_groups) > 1): ?>
                     <div class="clubworx-timetable-filters" role="toolbar" aria-label="<?php echo esc_attr(__('Filter by class type', 'clubworx-integration')); ?>">
-                        <button type="button" class="clubworx-timetable-filter is-active" data-category="all" aria-pressed="true"><?php esc_html_e('All', 'clubworx-integration'); ?></button>
-                        <?php foreach ($filter_categories as $fc): ?>
-                            <button type="button" class="clubworx-timetable-filter" data-category="<?php echo esc_attr($fc['slug']); ?>" aria-pressed="false"><?php echo esc_html($fc['label']); ?></button>
+                        <?php foreach ($filter_groups as $index => $fg): ?>
+                            <button
+                                type="button"
+                                class="clubworx-timetable-filter<?php echo $index === 0 ? ' is-active' : ''; ?>"
+                                data-filter="<?php echo esc_attr($fg['slug']); ?>"
+                                data-categories="<?php echo esc_attr(implode(',', $fg['categories'])); ?>"
+                                aria-pressed="<?php echo $index === 0 ? 'true' : 'false'; ?>"
+                            ><?php echo esc_html($fg['label']); ?></button>
                         <?php endforeach; ?>
                     </div>
                 <?php endif; ?>
@@ -3896,28 +3921,92 @@ class Clubworx_REST_API {
                             </h4>
                             <div class="clubworx-timetable-classes">
                                 <?php foreach ($dayClasses as $class): ?>
+                                    <?php
+                                    $time_label = $class['time'];
+                                    if ($atts['show_times'] === 'true') {
+                                        $time_label = $this->format_timetable_time_range($class['sort_time'], $duration_minutes, $class['time']);
+                                    }
+                                    $detail = $this->timetable_class_detail($class['category_class'], $class['category']);
+                                    ?>
                                     <div class="clubworx-timetable-class <?php echo esc_attr($class['category_class']); ?>"
                                         data-day="<?php echo esc_attr($day); ?>"
                                         data-category="<?php echo esc_attr($class['category_class']); ?>"
                                         data-start-minutes="<?php echo (int) $class['sort_time']; ?>">
                                         <?php if ($atts['show_times'] === 'true'): ?>
-                                            <span class="clubworx-timetable-time"><?php echo esc_html($class['time']); ?></span>
+                                            <span class="clubworx-timetable-time"><?php echo esc_html($time_label); ?></span>
                                         <?php endif; ?>
                                         <span class="clubworx-timetable-class-name"><?php echo esc_html($class['name']); ?></span>
-                                        <?php if ($atts['show_categories'] === 'true' && !empty($class['category'])): ?>
-                                            <span class="clubworx-timetable-category"><?php echo esc_html($class['category']); ?></span>
+                                        <?php if ($atts['show_categories'] === 'true' && $detail !== ''): ?>
+                                            <span class="clubworx-timetable-category"><?php echo esc_html($detail); ?></span>
                                         <?php endif; ?>
                                     </div>
                                 <?php endforeach; ?>
                             </div>
-                            <?php if (!empty($opts['show_filters']) && !empty($filter_categories)): ?>
+                            <?php if (!empty($opts['show_filters']) && count($filter_groups) > 1): ?>
                                 <p class="clubworx-timetable-day-empty" hidden><?php esc_html_e('No classes match this filter.', 'clubworx-integration'); ?></p>
                             <?php endif; ?>
                         </div>
                 <?php endforeach; ?>
             </div>
+            <?php if ($sunday_in_request && !$sunday_has_classes): ?>
+                <p class="clubworx-timetable-sunday-note"><?php esc_html_e('Sunday: no regular classes.', 'clubworx-integration'); ?></p>
+            <?php endif; ?>
         </div>
         <?php
+    }
+
+    /**
+     * Build a start–end time label for timetable cards.
+     *
+     * @param int    $start_minutes Minutes from midnight.
+     * @param int    $duration_minutes Class length.
+     * @param string $fallback Original time string.
+     * @return string
+     */
+    private function format_timetable_time_range($start_minutes, $duration_minutes, $fallback) {
+        $start_minutes = (int) $start_minutes;
+        $duration_minutes = (int) $duration_minutes;
+        if ($start_minutes < 0 || $duration_minutes < 1) {
+            return $fallback;
+        }
+        $end = $start_minutes + $duration_minutes;
+        $fmt = function ($mins) {
+            $mins = $mins % (24 * 60);
+            if ($mins < 0) {
+                $mins += 24 * 60;
+            }
+            $h = (int) floor($mins / 60);
+            $m = $mins % 60;
+            $suffix = $h >= 12 ? 'PM' : 'AM';
+            $h12 = $h % 12;
+            if ($h12 === 0) {
+                $h12 = 12;
+            }
+            return $h12 . ':' . str_pad((string) $m, 2, '0', STR_PAD_LEFT) . ' ' . $suffix;
+        };
+        return $fmt($start_minutes) . '–' . $fmt($end);
+    }
+
+    /**
+     * Short supporting line under a timetable class title.
+     *
+     * @param string $category_class Category slug.
+     * @param string $fallback Fallback label.
+     * @return string
+     */
+    private function timetable_class_detail($category_class, $fallback) {
+        $map = array(
+            'adults-general' => __('Beginners welcome', 'clubworx-integration'),
+            'adults-foundations' => __('Beginners welcome', 'clubworx-integration'),
+            'kids-under6' => __('Ages under 6', 'clubworx-integration'),
+            'kids-over6' => __('Ages 6+', 'clubworx-integration'),
+            'teens' => __('Check the session age group', 'clubworx-integration'),
+            'women' => __('Women-only training', 'clubworx-integration'),
+        );
+        if (isset($map[$category_class])) {
+            return $map[$category_class];
+        }
+        return $fallback;
     }
     
     /**
