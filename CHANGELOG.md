@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.5.20] - 2026-12-09
+
+### Fixed
+
+- Gyms on the multi-location booking form that have a label but no ClubWorx API key (for example Surry Hills on the She Fights Back site) now inherit credentials from the default location, so She Fights Back dates and free-trial booking work instead of showing “no free trial class available”.
+
 ## [3.5.19] - 2026-12-09
 
 ### Fixed

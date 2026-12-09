@@ -658,8 +658,8 @@ class Clubworx_REST_API {
 
         $clubworx_configured = true;
         foreach ($slugs as $slug) {
-            $loc = Clubworx_Locations::get($slug);
-            if (!$loc || empty($loc['api_url']) || empty($loc['api_key'])) {
+            $loc = Clubworx_Locations::with_inherited_api_credentials(Clubworx_Locations::get($slug), $slug);
+            if (!Clubworx_Locations::location_has_api_credentials($loc)) {
                 $clubworx_configured = false;
                 break;
             }
@@ -2090,12 +2090,20 @@ class Clubworx_REST_API {
             return $this->get_fallback_schedule_for_location(null);
         }
 
+        $loc = Clubworx_Locations::with_inherited_api_credentials($loc, $slug);
         $clubworx_api_url = isset($loc['api_url']) ? $loc['api_url'] : '';
         $clubworx_api_key = isset($loc['api_key']) ? $loc['api_key'] : '';
 
         if (empty($clubworx_api_url) || empty($clubworx_api_key)) {
             error_log('Clubworx Integration: ClubWorx API not configured for location ' . $slug . ', using fallback schedule');
             return $this->get_fallback_schedule_for_location($loc);
+        }
+
+        if (!empty($loc['_api_credentials_inherited_from'])) {
+            error_log(
+                'Clubworx Integration: Location ' . $slug .
+                ' inherits ClubWorx API credentials from ' . $loc['_api_credentials_inherited_from']
+            );
         }
 
         // v2 cache key: bookable list may come from prospect-space calendar data.
