@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.5.14] - 2026-12-09
+
+### Changed
+
+- Timetable shortcode matches the booking form design language: accent hover/selected fills on filters, choice-style class rows, a clearer “Today” highlight, and a mobile day strip that focuses one day at a time. Theme isolation now uses admin timetable colour tokens instead of hardcoding white backgrounds.
+
 ## [3.5.12] - 2026-12-09
 
 ### Added
